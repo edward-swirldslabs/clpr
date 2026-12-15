@@ -160,7 +160,7 @@ jobs:
 
       - name: Upload the plan
         if: ${{ steps.plan.outputs.plan_artifact != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ${{ steps.plan.outputs.plan_artifact }}
           path: ${{ env.E2E_RUN_DIR }}/plan/
@@ -788,7 +788,7 @@ jobs:
       # ── Upload artifacts ──────────────────────────────────────────────
       - name: Upload artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: e2e-logs-${{ env.SHARD_PREFIX }}${{ github.run_id }}
           # Raw coverage inputs (block files) go to their own short-lived artifact below.
@@ -803,7 +803,7 @@ jobs:
       # reads it to find the last green run.
       - name: Upload report sidecar
         if: ${{ !cancelled() && steps.generate-report.outputs.meta_artifact_name != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ${{ steps.generate-report.outputs.meta_artifact_name }}
           path: ${{ steps.generate-report.outputs.sidecar_path }}
@@ -813,7 +813,7 @@ jobs:
       - name: Upload markdown report
         id: upload-report
         if: ${{ !cancelled() && steps.generate-report.outputs.report_path != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: e2e-report-${{ env.SHARD_PREFIX }}${{ github.run_id }}
           path: ${{ steps.generate-report.outputs.report_path }}
@@ -824,7 +824,7 @@ jobs:
       # scheduled run's coverage.json.
       - name: Upload coverage report
         if: ${{ !cancelled() && steps.coverage.outputs.artifact_name != '' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: ${{ steps.coverage.outputs.artifact_name }}
           path: ${{ steps.coverage.outputs.dir }}
@@ -835,7 +835,7 @@ jobs:
       # (npm run coverage:analyze -- --inputs <dir>). Tens of MB, so kept briefly.
       - name: Upload coverage inputs
         if: ${{ !cancelled() && steps.coverage_inputs.outcome == 'success' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: e2e-coverage-inputs-${{ env.SHARD_PREFIX }}${{ github.run_id }}
           path: ${{ env.E2E_RUN_DIR }}/coverage-inputs
