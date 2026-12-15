@@ -12,3 +12,6 @@
 
 # Root-level tool output
 node_modules/
+
+# Gradle output of the ledger endpoint modules (built from core/endpoint/)
+ledgers/*/endpoint/build/

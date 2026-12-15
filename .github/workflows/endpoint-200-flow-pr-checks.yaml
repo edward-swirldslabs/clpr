@@ -5,19 +5,21 @@ on:
   push:
     branches: [main, "release/**"]
     paths:
-      - "endpoint/**"
+      - "core/**"
+      - "ledgers/**"
       - "smart-contracts/**"
       - ".github/workflows/endpoint-200-flow-pr-checks.yaml"
   pull_request:
     branches: [main, "release/**"]
     paths:
-      - "endpoint/**"
+      - "core/**"
+      - "ledgers/**"
       - "smart-contracts/**"
       - ".github/workflows/endpoint-200-flow-pr-checks.yaml"
 
 defaults:
   run:
-    working-directory: endpoint
+    working-directory: core/endpoint
     shell: bash
 
 # One in-flight verification per PR, so pushes stacking up on the same PR do not

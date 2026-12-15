@@ -9,10 +9,12 @@ The protocol itself is specified in [clpr-spec](https://github.com/LFDT-CLPR/clp
 | Directory | Contents | Build |
 |---|---|---|
 | [`smart-contracts/`](smart-contracts/) | The Solidity CLPR Service and the verifier contracts for Besu (QBFT), Ethereum and Hiero proofs, with their tests and deployment scripts | Foundry, npm |
-| [`endpoint/`](endpoint/) | The CLPR endpoint: a Java service that reads state proofs from one ledger and delivers bundles to its peer, with its container image and Helm chart | Gradle |
+| [`core/schema/`](core/schema/) | The message schemas every ledger shares | protobuf |
+| [`core/endpoint/`](core/endpoint/) | The CLPR endpoint: a Java service that reads state proofs from one ledger and delivers bundles to its peer, with its container image and Helm chart. The Gradle build root | Gradle |
+| [`ledgers/`](ledgers/) | Per ledger: bundle data and proof formats, and the endpoint plugin. `evm/` holds what EVM ledgers share | protobuf, Gradle |
 | [`e2e/`](e2e/) | End-to-end tests that run Besu, Ethereum and Hiero networks in a local kind cluster, wire endpoints between them, and run the CLPR test applications | npm, bash |
 
-Each directory keeps the README and build files it had as a separate repository. The CI workflows for all three are in [`.github/workflows/`](.github/workflows/), prefixed `contracts-`, `endpoint-` and `e2e-`, and run only when files in their directory change.
+Each directory keeps the README and build files it had as a separate repository. The CI workflows for all three are in [`.github/workflows/`](.github/workflows/), prefixed `contracts-`, `endpoint-` and `e2e-`, and run only when files in their directories change.
 
 ## Getting started
 

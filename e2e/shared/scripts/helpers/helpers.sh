@@ -582,7 +582,7 @@ _e2e_legacy_ref_var() {
 e2e_in_repo_dir() {
   case "$1" in
     clpr-smart-contracts) echo "smart-contracts" ;;
-    clpr-evm-endpoint)    echo "endpoint" ;;
+    clpr-evm-endpoint)    echo "core/endpoint" ;;
     *)                    echo "" ;;
   esac
 }

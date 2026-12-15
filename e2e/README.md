@@ -32,7 +32,7 @@ Walkthrough: [`clpr/README.md`](clpr/README.md).
 
 ### Sibling repos and work clones
 
-The contracts and the relay are directories of this repository, `../smart-contracts` and `../endpoint`. Setup builds them in place, from the working tree, uncommitted changes included: it never fetches or checks them out. `CLPR_SMART_CONTRACTS_DIR` and `CLPR_EVM_ENDPOINT_DIR` point it at another checkout.
+The contracts and the relay are directories of this repository, `../smart-contracts` and `../core/endpoint`. Setup builds them in place, from the working tree, uncommitted changes included: it never fetches or checks them out. `CLPR_SMART_CONTRACTS_DIR` and `CLPR_EVM_ENDPOINT_DIR` point it at another checkout.
 
 The Hiero network builds from upstream [hiero-consensus-node](https://github.com/hiero-ledger/hiero-consensus-node) (HCN), the one external sibling, pinned by [`shared/e2e-refs.json`](shared/e2e-refs.json), the single source of truth for local runs and CI. A branch/tag tracks the latest remote tip; a full 40-hex SHA pins that exact commit. Its variables are `HIERO_DIR` and the legacy `HIERO_REF`.
 

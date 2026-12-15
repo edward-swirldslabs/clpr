@@ -42,7 +42,7 @@ export const MONOREPO_DIR = path.resolve(PROJECT_DIR, "..");
 /** Siblings that are directories of the mono-repo, by repo name: the run builds them in place. */
 export const IN_REPO_SIBLINGS: Readonly<Record<string, string>> = {
   "clpr-smart-contracts": "smart-contracts",
-  "clpr-evm-endpoint": "endpoint",
+  "clpr-evm-endpoint": "core/endpoint",
 };
 
 /**

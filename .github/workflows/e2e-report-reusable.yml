@@ -5,7 +5,7 @@ name: E2E Report (reusable)
 # its product and inputs here.
 #
 # The checkout is the clpr mono-repo at ./clpr: the harness runs from
-# its e2e/ directory and builds the in-repo smart-contracts/ and endpoint/ as
+# its e2e/ directory and builds the in-repo smart-contracts/ and core/endpoint/ as
 # checked out. hiero-consensus-node, the one external sibling, is checked out
 # next to it at ./hiero-consensus-node.
 #
@@ -79,7 +79,7 @@ env:
   KIND_CLUSTER: solo
   NAMESPACE: default
   # PROJECT_DIR points at the harness in the mono-repo checkout; the scripts
-  # find the in-repo smart-contracts/ and endpoint/ next to it, and each external
+  # find the in-repo smart-contracts/ and core/endpoint/ next to it, and each external
   # sibling repo in github.workspace, next to the mono-repo.
   PROJECT_DIR: ${{ github.workspace }}/clpr/e2e
   E2E_RUN_DIR: ${{ github.workspace }}/clpr/e2e/.e2e-run

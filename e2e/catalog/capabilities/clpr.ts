@@ -139,7 +139,7 @@ const CLPR_IMPL = "hedera-node/hedera-clpr-service-impl/**";
 const SYSTEM_CONTRACTS = "hedera-node/hedera-smart-contract-service-impl/**/systemcontracts";
 const BLOCKS = "hedera-node/hapi-utils/**/hapi/utils/blocks";
 // The relay has one module per network; the EVM provers (QBFT, Ethereum) share clpr-relay-evm-common.
-const RELAY_EVM_COMMON = "endpoint/clpr-relay-evm-common/**";
+const RELAY_EVM_COMMON = "ledgers/evm/endpoint/**";
 
 // Code every verifier of one implementation shares for an EVM chain's proof (QBFT and Ethereum both prove
 // EVM state): each of those verifiers lists it.
@@ -161,8 +161,8 @@ export const IMPLEMENTATIONS: {
   verifier: Record<VerifierValue, readonly Implementation[]>;
 } = {
   prover: {
-    qbft: [{ repo: "clpr", paths: ["endpoint/clpr-relay-qbft/**", RELAY_EVM_COMMON] }],
-    ethereum: [{ repo: "clpr", paths: ["endpoint/clpr-relay-ethereum/**", RELAY_EVM_COMMON] }],
+    qbft: [{ repo: "clpr", paths: ["ledgers/besu/endpoint/**", "ledgers/besu/bundle/**", RELAY_EVM_COMMON] }],
+    ethereum: [{ repo: "clpr", paths: ["ledgers/ethereum/endpoint/**", "ledgers/ethereum/bundle/**", RELAY_EVM_COMMON] }],
     hiero: [
       {
         repo: "hiero-consensus-node",
