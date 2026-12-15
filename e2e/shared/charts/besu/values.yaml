@@ -1,0 +1,49 @@
+# One pod per QBFT validator, pod <release>-<i> running validatorKeys[i]. The create script
+# (create-network-besu-single-node.sh --validators) sets both.
+replicaCount: 1
+
+image:
+  # Use the official 26.5.0 release. A locally-built Besu develop-branch
+  # snapshot (the harness used to build one) silently ignores time-based
+  # hardforks under QBFT ("milestones: [London:0]" only), which makes Shanghai+ opcodes like
+  # PUSH0 invalid — and clpr-smart-contracts compiles with evm_version=osaka.
+  # Matches the verified configuration in clpr-smart-contracts/test/e2e/backend/docker-compose.yml.
+  repository: hyperledger/besu
+  tag: "26.5.0"
+  pullPolicy: IfNotPresent
+
+service:
+  # ClusterIP, not NodePort. Nothing reaches Besu through a node port: in-cluster
+  # clients use http://<release>-rpc:8545 and the host uses `kubectl port-forward`
+  # to svc/<release>-rpc. A NodePort Service also gets a random node port for every
+  # port without an explicit one (ws here), and that random pick can land on
+  # another release's explicit port: besu's ws took 30546 and besu2's install
+  # failed with "provided port is already allocated".
+  type: ClusterIP
+  jsonRpcPort: 8545
+  wsPort: 8546
+  p2pPort: 30303
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: "2"
+    memory: 4Gi
+
+# JVM options for the Besu process. The JVM's default heap is a quarter of the
+# memory limit, too small for Besu: an OutOfMemoryError halts the QBFT block
+# producer while the pod stays Ready. Keep the heap under the limit so native
+# memory has room.
+javaOpts: "-XX:MaxRAMPercentage=75"
+
+storage:
+  size: 2Gi
+
+genesis:
+  file: ""
+staticNodes:
+  file: ""
+
+validatorKeys: []

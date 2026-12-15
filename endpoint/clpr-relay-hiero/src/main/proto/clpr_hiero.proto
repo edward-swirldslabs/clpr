@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package org.hiero.clpr.hiero;
+
+// SPDX-License-Identifier: Apache-2.0
+option java_package = "org.hiero.clpr.hiero";
+// <<<pbj.java_package = "org.hiero.clpr.hiero">>> This comment is special code for setting PBJ Compiler java package
+option java_multiple_files = true;
+
+import "clpr_message.proto";
+
+/**
+ * A minimal "lens" over a Hiero {@code com.hedera.hapi.block.stream.StateProof}.
+ *
+ * A Hiero consensus node sends its native block-stream StateProof as the opaque CLPR bundle_payload.
+ * The relay does not verify it (the on-chain verifier contract does) — it only needs to pull out the
+ * CLPR channel leaf and message leaves. Rather than depend on the entire block-stream proto family
+ * (StateProof / MerklePath / StateItem / StateValue — the last being the whole Hedera state schema),
+ * these "view" messages declare ONLY the fields the relay traverses, with field numbers and wire types
+ * matching the real protos. PBJ parses non-strict by default, so every field NOT declared here — the
+ * TSS signed_block_proof, sibling hashes, next_path_index, StateItem.key, the ~60 other StateValue
+ * variants — is skipped rather than failing the parse. This keeps decoding tolerant of Hiero-side
+ * schema growth while staying fully generated/type-safe (no hand-rolled wire walking).
+ *
+ * Field-number provenance (verified against the Hiero block-stream protos):
+ *   StateProof.paths = 1
+ *   MerklePath.state_item_leaf = 4   (bytes on the wire; an embedded message is wire-compatible)
+ *   StateItem.value = 3
+ *   StateValue.ClprService_I_CHANNELS = 60, StateValue.ClprService_I_MESSAGE_QUEUE = 62
+ */
+message ClprStateProofView {
+    /**
+     * Merkle paths from the signed block root to each proven leaf (StateProof.paths).
+     */
+    repeated ClprMerklePathView paths = 1;
+}
+
+/**
+ * View of a Hiero {@code MerklePath}: only the state-item leaf is needed.
+ */
+message ClprMerklePathView {
+    /**
+     * The proven leaf, declared as an embedded message. On the wire this field is {@code bytes}
+     * carrying a serialised {@code StateItem}; a length-delimited {@code bytes} field and an
+     * embedded message share the same wire type, so PBJ parses it recursively.
+     */
+    ClprStateItemView state_item_leaf = 4;
+}
+
+/**
+ * View of a Hiero {@code StateItem}: only the value is needed (the key is skipped).
+ */
+message ClprStateItemView {
+    /**
+     * The state value carried by this leaf (StateItem.value).
+     */
+    ClprStateValueView value = 3;
+}
+
+/**
+ * View of the Hiero {@code ClprChannel} state record: only the fields the relay reads to rebuild the
+ * queue metadata of a bundle. The field numbers are those of Hiero's {@code ClprChannel}; every other
+ * field of the record is an unknown field here and is skipped by the non-strict parser.
+ */
+message ClprChannelView {
+    /**
+     * The channel's status (ClprChannel.status).
+     */
+    org.hiero.clpr.ClprChannelStatus status = 7;
+
+    /**
+     * The highest of our messages that the peer has acknowledged (ClprChannel.acked_message_id).
+     */
+    uint64 acked_message_id = 9;
+
+    /**
+     * Running hash of the messages the channel has sent (ClprChannel.sent_running_hash).
+     */
+    bytes sent_running_hash = 10;
+
+    /**
+     * The highest message id received from the peer (ClprChannel.received_message_id).
+     */
+    uint64 received_message_id = 11;
+
+    /**
+     * Running hash of the messages received from the peer (ClprChannel.received_running_hash).
+     */
+    bytes received_running_hash = 12;
+
+    /**
+     * The trust anchor id of the channel's verifier (ClprChannel.trust_anchor_id).
+     */
+    bytes trust_anchor_id = 17;
+
+    /**
+     * The version of this endpoint's manifest that the Hiero side holds
+     * (ClprChannel.endpoint_manifest_version).
+     */
+    uint64 endpoint_manifest_version = 20;
+}
+
+/**
+ * View of a Hiero {@code StateValue}: only the two CLPR state types are decoded. Any other state
+ * variant present on a leaf is an unknown field number here and is skipped by the non-strict parser.
+ */
+message ClprStateValueView {
+    oneof value {
+        /**
+         * A Channel record leaf (StateValue.ClprService_I_CHANNELS).
+         */
+        ClprChannelView clpr_channel = 60;
+
+        /**
+         * A queued-message-value leaf (StateValue.ClprService_I_MESSAGE_QUEUE).
+         */
+        org.hiero.clpr.ClprMessageValue clpr_message_value = 62;
+    }
+}
+
+/**
+ * A separate lens for queue deduplication. Keep complete state/block leaves, including unknown
+ * state variants and fields, so configuration, manifest and recovery changes remain distinct.
+ * Merkle siblings, path indices, timestamps and block-specific signature bytes are proof material.
+ */
+message ClprBundleIdentityView {
+    repeated ClprIdentityPathView paths = 1;
+    ClprIdentitySignedBlockProofView signed_block_proof = 2;
+}
+
+message ClprIdentityPathView {
+    bytes state_item_leaf = 4;
+    bytes block_item_leaf = 5;
+}
+
+message ClprIdentitySignedBlockProofView {
+    bytes block_signature = 1;
+}

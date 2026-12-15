@@ -1,0 +1,142 @@
+# Gas regression baselines (forge-based).
+#
+# Run:  npm run gas:check          (CI gate - fails if any metric increased)
+#       npm run gas:check:update   (re-baseline to current measured values)
+#
+# A metric FAILS when  measured > baseline * (1 + tolerance_pct/100).
+# Baselines are UPPER BOUNDS: optimizations that lower gas always pass; only
+# increases fail. When a change is expected to move gas, re-baseline and review
+# the diff to this file.
+tolerance_pct: 0
+
+# Metrics printed via console.log ("Label: <gas>") inside a forge test.
+log_benchmarks:
+  - name: Hiero verifier breakdown
+    match_path: test/verifiers/hiero/gas/GasUsage.t.sol
+    metrics:
+      # console.log label -> max allowed gas
+      "Protobuf decode": 46110
+      "Merkle path 1": 62675
+      "Merkle path 2": 63821
+      "hinTS BLS12-381": 804750
+      "TOTAL": 977356
+      # Cache hit: the channel anchor already records the signature's aggPk || aggWeight.
+      "hinTS cached aggregate": 173284
+      "TOTAL cache hit": 345890
+      "Provenance chain, 1 link": 930255
+      "Provenance chain, 8 links": 7426126
+      "verifyBundle, 2-link chain": 2904226
+
+  - name: Ethereum mainnet verifier (BLS / SSZ hot paths)
+    match_path: test/verifiers/evm/ethereum/GasUsage.t.sol
+    metrics:
+      "hashToG2": 64341
+      "BLS aggregateVerifyComplement 342 (170 nonP)": 1302740
+      "BLS aggregateVerifyComplement 512 (0 nonP)": 169004
+
+  - name: Ethereum mainnet verifier (verifyBundle / submitBundle by message count)
+    match_path: test/verifiers/evm/ethereum/EthGasReport.t.sol
+    metrics:
+      "verifyBundle, ACK-only (N=0)": 459663
+      "verifyBundle, N = 1": 492463
+      "verifyBundle, N = 2": 491589
+      "verifyBundle, N = 5": 501350
+      "verifyBundle, N = 10": 517391
+      "submitBundle TOTAL, ACK-only (N=0)": 606569
+      "submitBundle TOTAL, N = 1": 786336
+      "submitBundle TOTAL, N = 2": 863739
+      "submitBundle TOTAL, N = 5": 1108604
+      "submitBundle TOTAL, N = 10": 1518931
+
+# End-to-end function gas from `forge test --gas-report`, keyed by contract +
+# function + column (contract-aware: ClprService.submitBundle is distinct from
+# BundleLogic.submitBundle). column ∈ {min, avg, median, max, calls}.
+#
+# Single-scenario metrics track the `min` column: a success-only test calls the
+# function EXACTLY once on the happy path, so min == the real success-path cost.
+# (The full HieroVerifier / QbftHeaderModeVerifier suites also call verifyBundle on cheap
+# early-revert paths, which is why those metrics point at dedicated gas files.)
+gas_report_benchmarks:
+  # TODO: test skipped.
+  #  - name: ClprService.submitBundle (Hiero, real state proof)
+  #    match_path: test/logic/bundle-logic/HieroSubmitBundle.t.sol
+  #    contract: ClprService
+  #    function: submitBundle
+  #    column: min
+  #    baseline: 6439188
+  # TSS v2: SHA-256 Merkle paths, v2 hinTS signature, no WRAPS proof. GasUsage.t.sol calls verifyBundle
+  # once with a cache hit (min) and once without (max).
+  - name: HieroVerifier.verifyBundle (success-only path, cache hit)
+    match_path: test/verifiers/hiero/gas/GasUsage.t.sol
+    contract: HieroVerifier
+    function: verifyBundle
+    column: min
+    baseline: 403749
+  - name: HieroVerifier.verifyBundle (success-only path, no cache hit)
+    match_path: test/verifiers/hiero/gas/GasUsage.t.sol
+    contract: HieroVerifier
+    function: verifyBundle
+    column: max
+    baseline: 1030758
+  - name: QbftHeaderModeVerifier.verifyBundle (success-only path)
+    match_path: test/verifiers/evm/qbft/GasUsage.t.sol
+    contract: QbftHeaderModeVerifier
+    function: verifyBundle
+    column: min
+    baseline: 122313
+  - name: QbftHeaderModeVerifier.verifyBundle (rotation 10 to 11)
+    match_path: test/verifiers/evm/qbft/GasUsage.t.sol
+    contract: QbftHeaderModeVerifier
+    function: verifyBundle
+    column: median
+    baseline: 364275
+  - name: QbftHeaderModeVerifier.verifyBundle (rotation 51 to 52)
+    match_path: test/verifiers/evm/qbft/GasUsage.t.sol
+    contract: QbftHeaderModeVerifier
+    function: verifyBundle
+    column: max
+    baseline: 1232432
+  - name: QbftHeaderModeVerifier.verifyConfig (success-only path)
+    match_path: test/verifiers/evm/qbft/GasUsage.t.sol
+    contract: QbftHeaderModeVerifier
+    function: verifyConfig
+    column: min
+    baseline: 107457
+  # QBFT Contract mode, calling verifier directly
+  - name: QbftContractModeVerifier.verifyBundle (steady state)
+    match_path: test/verifiers/evm/qbft/ContractModeGasUsage.t.sol
+    contract: QbftContractModeVerifier
+    function: verifyBundle
+    column: min
+    baseline: 153053
+  - name: QbftContractModeVerifier.verifyBundle (rotation 10 to 11)
+    match_path: test/verifiers/evm/qbft/ContractModeGasUsage.t.sol
+    contract: QbftContractModeVerifier
+    function: verifyBundle
+    column: median
+    baseline: 470585
+  - name: QbftContractModeVerifier.verifyBundle (rotation 51 to 52)
+    match_path: test/verifiers/evm/qbft/ContractModeGasUsage.t.sol
+    contract: QbftContractModeVerifier
+    function: verifyBundle
+    column: max
+    baseline: 1664291
+  - name: QbftContractModeVerifier.verifyConfig (success-only path)
+    match_path: test/verifiers/evm/qbft/ContractModeGasUsage.t.sol
+    contract: QbftContractModeVerifier
+    function: verifyConfig
+    column: min
+    baseline: 166114
+  # Ethereum mainnet
+  - name: EthMainnetVerifier.verifyBundle (cheapest bundle)
+    match_path: test/verifiers/evm/ethereum/EthGasReport.t.sol
+    contract: EthMainnetVerifier
+    function: verifyBundle
+    column: min
+    baseline: 434806
+  - name: EthMainnetVerifier.verifyBundle (rotation)
+    match_path: test/verifiers/evm/ethereum/EthGasReport.t.sol
+    contract: EthMainnetVerifier
+    function: verifyBundle
+    column: max
+    baseline: 1104249

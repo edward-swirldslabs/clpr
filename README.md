@@ -1,0 +1,29 @@
+# CLPR implementation
+
+Implementation of the CLPR cross-ledger protocol: the smart contracts, the CLPR endpoint, and the end-to-end test harness, in one repository.
+
+The protocol itself is specified in [clpr-spec](https://github.com/LFDT-CLPR/clpr-spec).
+
+## Layout
+
+| Directory | Contents | Build |
+|---|---|---|
+| [`smart-contracts/`](smart-contracts/) | The Solidity CLPR Service and the verifier contracts for Besu (QBFT), Ethereum and Hiero proofs, with their tests and deployment scripts | Foundry, npm |
+| [`endpoint/`](endpoint/) | The CLPR endpoint: a Java service that reads state proofs from one ledger and delivers bundles to its peer, with its container image and Helm chart | Gradle |
+| [`e2e/`](e2e/) | End-to-end tests that run Besu, Ethereum and Hiero networks in a local kind cluster, wire endpoints between them, and run the CLPR test applications | npm, bash |
+
+Each directory keeps the README and build files it had as a separate repository. The CI workflows for all three are in [`.github/workflows/`](.github/workflows/), prefixed `contracts-`, `endpoint-` and `e2e-`, and run only when files in their directory change.
+
+## Getting started
+
+Clone with submodules, because the contracts' dependencies are pinned as git submodules:
+
+```shell
+git clone --recurse-submodules https://github.com/LFDT-CLPR/clpr.git
+```
+
+Then follow the README in the directory you are working on.
+
+## License
+
+[Apache License 2.0](LICENSE). See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the contributors to the repositories this code came from.

@@ -1,0 +1,221 @@
+# SPDX-License-Identifier: Apache-2.0
+name: "Contracts 602: [FLOW] E2E Tests"
+
+on:
+  pull_request:
+    paths:
+      - "smart-contracts/**"
+      - ".github/workflows/contracts-602-flow-e2e-tests.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "smart-contracts/**"
+      - ".github/workflows/contracts-602-flow-e2e-tests.yaml"
+
+defaults:
+  run:
+    working-directory: smart-contracts
+    shell: bash
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-tests-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  anvil:
+    name: E2E Anvil
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - name: Build contracts
+        run: forge build src --deny warnings
+
+      - name: Build test contracts
+        run: FOUNDRY_PROFILE=test forge build --deny warnings
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Run e2e tests (Anvil)
+        run: npm run test:e2e:anvil
+        env:
+          CI: "true"
+
+      - name: Run e2e tests (Anvil, USD fee token)
+        run: npm run test:e2e:anvil:token
+        env:
+          CI: "true"
+
+      - name: Upload JUnit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-anvil
+          path: |
+            smart-contracts/junit.xml
+            smart-contracts/junit-token.xml
+          if-no-files-found: ignore
+
+  besu:
+    name: E2E Besu
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - name: Build contracts
+        run: forge build src --deny warnings
+
+      - name: Build test contracts
+        run: FOUNDRY_PROFILE=test forge build --deny warnings
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Prewarm Besu image
+        run: docker compose -f test/e2e/backend/docker-compose.yml pull
+
+      - name: Run e2e tests (Besu)
+        run: npm run test:e2e:besu
+        env:
+          CI: "true"
+
+      - name: Upload JUnit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-besu
+          path: smart-contracts/junit.xml
+          if-no-files-found: ignore
+
+  solo:
+    name: E2E Solo
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - name: Build contracts
+        run: forge build src --deny warnings
+
+      - name: Build test contracts
+        run: FOUNDRY_PROFILE=test forge build --deny warnings
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Install helm, kind, and kubectl
+        run: |
+          set -euo pipefail
+
+          BIN_DIR="${HOME}/.local/bin"
+          mkdir -p "${BIN_DIR}"
+          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+          export PATH="${BIN_DIR}:${PATH}"
+
+          if ! command -v helm >/dev/null 2>&1; then
+            echo "Installing helm..."
+            curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+          fi
+
+          KIND_VERSION="${KIND_VERSION:-v0.27.0}"
+          if ! command -v kind >/dev/null 2>&1; then
+            echo "Installing kind ${KIND_VERSION}..."
+            curl -fsSL -o "${BIN_DIR}/kind" \
+              "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+            chmod +x "${BIN_DIR}/kind"
+          fi
+
+          if ! command -v kubectl >/dev/null 2>&1; then
+            echo "Installing kubectl..."
+            KUBECTL_VERSION="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"
+            curl -fsSL -o "${BIN_DIR}/kubectl" \
+              "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+            chmod +x "${BIN_DIR}/kubectl"
+          fi
+
+          helm version --short
+          kind version
+          kubectl version --client=true
+
+      - name: Start Solo networks
+        run: npm run e2e:solo:up
+
+      - name: Run e2e tests (Solo)
+        run: npm run test:e2e:solo
+        env:
+          CI: "true"
+
+      - name: Tear down Solo
+        if: always()
+        run: npm run e2e:solo:down
+
+      - name: Upload JUnit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-solo
+          path: smart-contracts/junit.xml
+          if-no-files-found: ignore

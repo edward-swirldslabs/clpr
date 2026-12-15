@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package org.hiero.clpr.qbft;
+
+// SPDX-License-Identifier: Apache-2.0
+option java_package = "org.hiero.clpr.qbft";
+// <<<pbj.java_package = "org.hiero.clpr.qbft">>> This comment is special code for setting PBJ Compiler java package
+option java_multiple_files = true;
+
+import "clpr_ledger_configuration.proto";
+import "clpr_evm_common.proto";
+
+/**
+ * QBFT-specific wire payload returned by getLedgerConfiguration on EVM
+ * (Besu QBFT) endpoints. Wraps the platform-neutral
+ * ClprLedgerConfiguration with the additional ledger state a peer's
+ * QBFT verifier contract needs to reconstruct the trust anchor and
+ * verify the configuration against the source ledger's state root.
+ *
+ * The trust anchor is derived on the verifier side from
+ * genesis_block_header (QBFT validator address from extra_data, the
+ * ClprService address from the configuration, and the contract's
+ * code hash from clpr_service_account_proof). Carrying the raw genesis
+ * header instead of a pre-computed anchor lets the verifier check the
+ * derivation rather than trusting the source.
+ */
+message QbftLedgerConfigurationPayload {
+    /**
+     * Field 1 was `latest_epoch_block_header` of the removed epoch-based QBFT format, and the old
+     * `epoch_length` field is gone too. The relay no longer sets either; field 1 and both names
+     * stay reserved so they are never reused with a different meaning. Number 6 was reused by
+     * `contract_mode_validator_source`, since neither side is in production.
+     */
+    reserved 1;
+    reserved "latest_epoch_block_header", "epoch_length";
+
+    /**
+     * The platform-neutral CLPR configuration of the source ledger,
+     * read from contract storage at the block whose header is
+     * current_block_header.
+     */
+    org.hiero.clpr.ClprLedgerConfiguration ledger_configuration = 2;
+
+    /**
+     * The most recent finalized block header of the source ledger.
+     * Its state_root is the root against which clpr_service_account_proof
+     * and clpr_service_storage_proofs are verified.
+     */
+    org.hiero.clpr.evm.BlockHeader current_block_header = 3;
+
+    /**
+     * EIP-1186 account proof for the ClprService contract at
+     * current_block_header.state_root: an ordered list of RLP-encoded
+     * MPT nodes from state root to the account leaf.
+     *
+     * Empty in the initial PR that introduces this payload; populated
+     * in the follow-up PR that wires eth_getProof.
+     */
+    repeated bytes clpr_service_account_proof = 4;
+
+    /**
+     * EIP-1186 storage proofs for the specific ClprService storage slots
+     * that compose the ledger_configuration value above. The verifier
+     * reconstructs ledger_configuration from these slot values and
+     * checks it matches the ledger_configuration field.
+     *
+     * Empty in the initial PR that introduces this payload; populated
+     * in the follow-up PR that wires eth_getProof.
+     */
+    repeated org.hiero.clpr.evm.StorageProofEntry clpr_service_storage_proofs = 5;
+
+    /**
+     * Present only when the source ledger's QBFT validator set is managed by a validator smart
+     * contract (Besu's "contract" validator-selection mode) rather than encoded in each block
+     * header's extra_data. Absent (the default) means the header-based mode: the receiver derives
+     * the validator set from current_block_header.extra_data as usual.
+     */
+    QbftContractModeValidatorSource contract_mode_validator_source = 6;
+}
+
+/**
+ * The QBFT "contract" validator-selection mode data a peer needs to build its own config proof
+ * against this source ledger — a proof of the validator contract's `address[]` array (its length
+ * slot plus every element slot) under current_block_header.state_root, alongside the contract's
+ * address and array slot (not otherwise derivable). See clpr-smart-contracts's
+ * src/verifiers/evm/qbft/qbft-contract-mode.md for the receiving verifier's wire format.
+ */
+message QbftContractModeValidatorSource {
+    /**
+     * The 20-byte address of the deployed validator contract.
+     */
+    bytes validator_contract_address = 1;
+
+    /**
+     * Storage slot of the validator contract's address[] array (32 bytes).
+     */
+    bytes array_slot = 2;
+
+    /**
+     * EIP-1186 account proof for the validator contract under current_block_header.state_root.
+     */
+    repeated bytes validator_contract_account_proof = 3;
+
+    /**
+     * EIP-1186 storage proofs for the array's length slot and every element slot, in contract
+     * storage order. Unlike clpr_service_storage_proofs above, StorageProofEntry.value is left
+     * empty here (only key and proof are set) — the value is read from the proof's leaf.
+     */
+    repeated org.hiero.clpr.evm.StorageProofEntry validator_contract_storage_proofs = 4;
+}

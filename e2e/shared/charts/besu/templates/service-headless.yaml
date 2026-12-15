@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-headless
+  labels:
+    app: {{ .Release.Name }}-besu
+spec:
+  clusterIP: None
+  # Publish pod DNS records before readiness. Besu resolves the static-nodes.json
+  # hostnames once at startup, well before the readiness probe passes, and with
+  # --Xdns-update-enabled an unresolvable host becomes 127.0.0.1 for good
+  # (EnodeURLImpl.Builder.ipAddress in Besu 26.5.0): the validators never peer.
+  publishNotReadyAddresses: true
+  selector:
+    app: {{ .Release.Name }}-besu
+  ports:
+    - name: p2p-tcp
+      port: {{ .Values.service.p2pPort }}
+      targetPort: p2p-tcp
+      protocol: TCP
+    - name: p2p-udp
+      port: {{ .Values.service.p2pPort }}
+      targetPort: p2p-udp
+      protocol: UDP

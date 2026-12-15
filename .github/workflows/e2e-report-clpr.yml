@@ -1,0 +1,52 @@
+name: CLPR End-to-End Tests
+
+# Runs the CLPR scenarios end to end against hiero-consensus-node's ref from
+# shared/e2e-refs.json and the in-repo smart contracts and endpoint, and uploads
+# the report as an artifact. The job itself is e2e-report-reusable.yml; this
+# file holds only the trigger, the dispatch inputs, concurrency and timeout.
+
+on:
+  workflow_dispatch:
+    inputs:
+      refs:
+        description: 'JSON object of sibling ref overrides (branch/tag/sha), e.g. {"hiero-consensus-node":"my-branch"}. Blank = shared/e2e-refs.json on the checked-out branch.'
+        type: string
+        default: ""
+      test_suites:
+        description: "Scenario ids to provision + run (comma/space-separated). Blank = all default CLPR scenarios. E.g. clpr-happy-besu-hiero, clpr-dual-evm-two-relays, clpr-dual-evm-single-relay. To run a subset of cases, add E2E_CASES to env_overrides (e.g. {\"E2E_CASES\":\"area:clpr/pingpong\"})."
+        type: string
+        default: ""
+      env_overrides:
+        description: "JSON object of env vars to inject into setup (e.g. {\"E2E_TEST_POOL_SIZE\":\"1\"})."
+        type: string
+        default: ""
+      profile:
+        description: "The run profile to plan (catalog/profiles.ts): pr, push, nightly or manual. Blank = manual. `nightly` runs the nightly primary (one network of each kind) and a network shard for each other network configuration on the nightly."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  # One run per ref at a time; a newer dispatch on the same ref waits.
+  group: e2e-report-clpr-${{ github.ref }}
+  cancel-in-progress: false
+  queue: single # allowed values: "single" (default): only 1 pending job. "max": up to 100 pending jobs with the same concurrency group.
+
+jobs:
+  e2e:
+    # Prefixes the run's checks: "e2e-clpr / plan", one
+    # "e2e-clpr / e2e (<shard>)" per shard of the plan, and "e2e-clpr / e2e",
+    # the product's one result.
+    name: e2e-clpr
+    uses: ./.github/workflows/e2e-report-reusable.yml
+    with:
+      product: clpr
+      timeout_minutes: 90
+      nightly_timeout_minutes: 150
+      refs: ${{ inputs.refs }}
+      test_suites: ${{ inputs.test_suites }}
+      env_overrides: ${{ inputs.env_overrides }}
+      profile: ${{ inputs.profile }}

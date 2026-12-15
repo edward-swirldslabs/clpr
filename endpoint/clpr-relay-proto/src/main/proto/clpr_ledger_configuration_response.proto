@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package org.hiero.clpr;
+
+// SPDX-License-Identifier: Apache-2.0
+option java_package = "org.hiero.clpr";
+// <<<pbj.java_package = "org.hiero.clpr">>> This comment is special code for setting PBJ Compiler java package
+option java_multiple_files = true;
+
+/**
+ * Wire response for the getLedgerConfiguration gRPC. Carries the
+ * chain-type-specific configuration payload. Exactly one field is set;
+ * callers determine the source chain's consensus type by checking which
+ * field is non-null (Java) or non-default (wire).
+ *
+ * Each field holds the serialized network-specific payload message
+ * (QbftLedgerConfigurationPayload, EthereumPosLedgerConfigurationPayload),
+ * which is defined in, and parsed by, that network's own module. A length-delimited message field and a bytes
+ * field are identical on the wire, so peers that declare these fields as the
+ * payload messages interoperate unchanged; the common proto module just does
+ * not depend on any one network's types.
+ *
+ * Additional chain types add new fields here as they are implemented.
+ */
+message ClprLedgerConfigurationResponse {
+    // Field 2 was a payload for a chain type that is no longer supported.
+    reserved 2;
+
+    oneof payload {
+        /**
+         * Populated when the source ledger uses QBFT consensus (e.g. Besu).
+         */
+        bytes qbft = 1;
+
+        /**
+         * Populated when the source ledger is secured by Ethereum's proof-of-stake consensus
+         * (Ethereum mainnet and L2s anchoring to L1).
+         */
+        bytes ethereum_pos = 3;
+    }
+}

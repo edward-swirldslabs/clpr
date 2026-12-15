@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "clpr-evm-endpoint.fullname" . }}
+  namespace: {{ include "clpr-evm-endpoint.namespace" . }}
+  labels:
+    {{- include "clpr-evm-endpoint.labels" . | nindent 4 }}
+data:
+  # Rendered here, then signing keys are substituted into a writable copy at
+  # container start (docker-entrypoint.sh) and the relay is pointed at that copy
+  # via -Drelay.configFile. Raw signing keys never appear in this ConfigMap:
+  # each service carries an address-keyed __SIGNING_KEY_<ADDR>__ sentinel (and
+  # optionally per-channel __SIGNING_KEY_<CONNID>__ sentinels), replaced with
+  # Secret-sourced env vars at startup.
+  relay.yaml: |
+    grpc:
+      port: {{ .Values.grpc.port }}
+      maxMessageSize: {{ .Values.grpc.maxMessageSize | int64 }}
+      {{- if (.Values.grpc.tls).enabled }}
+      {{- $_ := required "grpc.tls.existingSecret is required when grpc.tls.enabled is true" .Values.grpc.tls.existingSecret }}
+      tlsEnabled: true
+      tlsCertificateChainFile: {{ printf "%s/%s" (.Values.grpc.tls.mountPath | trimSuffix "/") .Values.grpc.tls.certKey | quote }}
+      tlsPrivateKeyFile: {{ printf "%s/%s" (.Values.grpc.tls.mountPath | trimSuffix "/") .Values.grpc.tls.privateKeyKey | quote }}
+      {{- end }}
+      {{- with .Values.grpc.clientTls }}
+      {{- if and (eq (.mode | default "plaintext") "plaintext") .pinnedCertificateHashes }}
+      {{- fail "grpc.clientTls.pinnedCertificateHashes has no effect with grpc.clientTls.mode=plaintext; set mode to auto or tls" }}
+      {{- end }}
+      clientTlsMode: {{ .mode | default "plaintext" | quote }}
+      {{- if .pinnedCertificateHashes }}
+      clientTlsPinnedCertificateHashes:
+        {{- range .pinnedCertificateHashes }}
+        - {{ . | quote }}
+        {{- end }}
+      {{- end }}
+      {{- end }}
+
+    localNetworks:
+    {{- range .Values.localNetworks }}
+      - id: {{ .id | quote }}
+        proofType: {{ .proofType }}
+        {{- if .evm }}
+        evm:
+          jsonRpcUrl: {{ .evm.jsonRpcUrl | quote }}
+          chainId: {{ .evm.chainId }}
+          maxGasPriceCap: {{ .evm.maxGasPriceCap | quote }}
+          gasPriorityFee: {{ .evm.gasPriorityFee | quote }}
+          gasBufferMultiplier: {{ .evm.gasBufferMultiplier }}
+        {{- end }}
+        {{- if .qbft }}
+        {{- if or .qbft.epochLength .qbft.maxEpochBlockHeadersPerBundle }}
+        {{- fail (printf "localNetworks[%s].qbft.epochLength and .maxEpochBlockHeadersPerBundle were removed with the epoch-based QBFT format; delete them (qbft.maxHopsPerBundle caps catch-up per bundle instead)" .id) }}
+        {{- end }}
+        qbft:
+          {{- if .qbft.maxMessagesPerBundle }}
+          maxMessagesPerBundle: {{ .qbft.maxMessagesPerBundle }}
+          {{- end }}
+          {{- if .qbft.maxHopsPerBundle }}
+          maxHopsPerBundle: {{ .qbft.maxHopsPerBundle }}
+          {{- end }}
+          {{- if .qbft.maxBundleSize }}
+          maxBundleSize: {{ .qbft.maxBundleSize | int64 }}
+          {{- end }}
+        {{- end }}
+        {{- if .qbftContractMode }}
+        qbftContractMode:
+          validatorContractAddress: {{ .qbftContractMode.validatorContractAddress | quote }}
+          arraySlotHex: {{ .qbftContractMode.arraySlotHex | quote }}
+          {{- if .qbftContractMode.maxMessagesPerBundle }}
+          maxMessagesPerBundle: {{ .qbftContractMode.maxMessagesPerBundle }}
+          {{- end }}
+          {{- if .qbftContractMode.maxHopsPerBundle }}
+          maxHopsPerBundle: {{ .qbftContractMode.maxHopsPerBundle }}
+          {{- end }}
+          {{- if .qbftContractMode.maxBundleSize }}
+          maxBundleSize: {{ .qbftContractMode.maxBundleSize | int64 }}
+          {{- end }}
+        {{- end }}
+        {{- if .beacon }}
+        beacon:
+          beaconApiUrl: {{ .beacon.beaconApiUrl | quote }}
+          {{- if .beacon.maxMessagesPerBundle }}
+          maxMessagesPerBundle: {{ .beacon.maxMessagesPerBundle }}
+          {{- end }}
+          {{- if .beacon.maxRetries }}
+          maxRetries: {{ .beacon.maxRetries }}
+          {{- end }}
+          {{- if .beacon.requestTimeoutMs }}
+          requestTimeoutMs: {{ .beacon.requestTimeoutMs }}
+          {{- end }}
+          {{- if .beacon.maxBundleSize }}
+          maxBundleSize: {{ .beacon.maxBundleSize | int64 }}
+          {{- end }}
+        {{- end }}
+    {{- else }}
+      []
+    {{- end }}
+
+    clprServices:
+    {{- range .Values.clprServices }}
+    {{- $addr := .serviceAddress | default "0x0000000000000000000000000000000000000000" }}
+    {{- $addrKey := $addr | upper | trimPrefix "0X" }}
+      - serviceAddress: {{ $addr | quote }}
+        localNetwork: {{ .localNetwork | default "local" | quote }}
+        # Sentinel; replaced with the Secret-sourced signing key at container start.
+        defaultSigningPrivateKeyHex: "__SIGNING_KEY_{{ $addrKey }}__"
+        {{- if .discoverChannels }}
+        discoverChannels: {{ .discoverChannels }}
+        {{- end }}
+        {{- if .discoveryStartBlock }}
+        discoveryStartBlock: {{ .discoveryStartBlock }}
+        {{- end }}
+        {{- if .predefinedChannels }}
+        predefinedChannels:
+        {{- range .predefinedChannels }}
+          - {{ . | quote }}
+        {{- end }}
+        {{- end }}
+        {{- if .perChannelSigningKeys }}
+        perChannelSigningPrivateKeyHex:
+        {{- range .perChannelSigningKeys }}
+        {{- $connKey := .channelId | upper | trimPrefix "0X" }}
+          {{ .channelId | quote }}: "__SIGNING_KEY_{{ $connKey }}__"
+        {{- end }}
+        {{- end }}
+    {{- else }}
+      []
+    {{- end }}
+
+    {{- if .Values.peerProofTypes }}
+    # Map of peer CAIP-2 chainId -> proof type, used to resolve each channel's
+    # peer proof type from its on-chain peer chainId (e.g. hiero:mainnet -> Hiero).
+    peerProofTypes:
+    {{- range $chainId, $proofType := .Values.peerProofTypes }}
+      {{ $chainId | quote }}: {{ $proofType }}
+    {{- end }}
+    {{- end }}

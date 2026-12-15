@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eth
+description: Single-pod Ethereum proof-of-stake devnet (geth + nimbus), Sepolia-configured, for the CLPR EthMainnetVerifier E2E
+type: application
+version: 0.1.0
+appVersion: "nimbus-unstable-minimal-5babd69_geth-v1.17.10"

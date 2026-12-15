@@ -1,0 +1,52 @@
+importer:
+  resources:
+    requests:
+      memory: 600Mi
+    limits:
+      memory: 600Mi
+  config:
+    hiero:
+      mirror:
+        importer:
+          block:
+            initialLedgerIdPublication: /usr/etc/ledger/ledger-id-publication.pb
+  volumes:
+    ledger:
+      configMap:
+        name: ledger-id-publication
+  volumeMounts:
+    ledger:
+      mountPath: /usr/etc/ledger
+
+# The chart's 120Mi REST default is OOMKilled under sustained e2e load (mirror
+# 503s that flake balance polls, e.g. relay R5/R6).
+rest:
+  resources:
+    requests:
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+
+# Which network's simple-fee cutover timestamp to judge our own consensus
+# timestamps against. Added by the mirror node, and it defaults to TESTNET, whose
+# cutover is a real testnet timestamp (2026-04-29). A local network's timestamps
+# happen to fall after that, so the default would work by accident; OTHER is 0,
+# which is what "simple fees have always been on here" actually means.
+restjava:
+  config:
+    hiero:
+      mirror:
+        restJava:
+          network: OTHER
+
+# NOT SET: web3's `fees.simpleFeesEnabled: "false"`.
+#
+# It was here for Mirror Web3 0.157, whose standalone EVM executor did not
+# initialize the simple-fee calculator, so forcing the legacy calculator avoided
+# a 500 on eth_call. That is now the wrong way round: hiero-consensus-node
+# retired fee schedule file 0.0.111 outright (RetiredFeeScheduleFileMigration
+# removes it), so the legacy calculator has no schedule to read and simple fees
+# are the only path that can work.
+#
+# Restore it only with evidence that 0.161's executor still has the 0.157 bug —
+# and if you do, the fee data has to come from somewhere else first.

@@ -1,0 +1,238 @@
+# SPDX-License-Identifier: Apache-2.0
+# CLPR EVM Relay — Example configuration file
+#
+# To use this file, copy it to the working directory as "relay.yaml" (loaded automatically)
+# or point to it explicitly via the relay.configFile system property or RELAY_CONFIG_FILE
+# environment variable.
+#
+# Only the scalar `grpc` and `backoff` blocks are system-property overridable (with a "relay."
+# prefix, e.g. relay.grpc.port=9545). The `localNetworks`, `clprServices`, and `peerProofTypes`
+# sections are YAML-only — they cannot be overridden via system properties.
+
+# gRPC server settings. One port serves the sync RPC and getLedgerConfiguration.
+grpc:
+  # TCP port the gRPC server listens on (default: 9545).
+  port: 9545
+  # Maximum gRPC message size in bytes (default: 1048576 = 1 MiB).
+  # Applied symmetrically: inbound on the PBJ Helidon server AND outbound channels in
+  # ClprEndpointClient (via grpc-netty maxInboundMessageSize). Raise this if bundles or
+  # proofs grow large; the PBJ default of 10 KiB is too small for production payloads.
+  maxMessageSize: 1048576
+  # Serve the gRPC port over TLS instead of plaintext (default: false = plaintext).
+  # TLS is server-authenticated only: clients are not asked for a certificate, because bundle
+  # authenticity comes from the verified state proofs. When true, both files below are required
+  # and the relay refuses to start if either is missing, unreadable, or not valid PEM.
+  # Key material is read once at startup; restart the relay after rotating it.
+  # A port serves one transport and the manifest does not say which, so a plaintext-only peer
+  # cannot reach a TLS-enabled port: turn this on once the peers that dial this relay speak TLS.
+  tlsEnabled: false
+  # PEM X.509 certificate chain the server presents, leaf first. Required when tlsEnabled.
+  # tlsCertificateChainFile: /etc/clpr/tls/tls.crt
+  # PEM private key matching the leaf certificate, unencrypted. RSA: PKCS#8 ("BEGIN PRIVATE KEY")
+  # or PKCS#1 ("BEGIN RSA PRIVATE KEY"). ECDSA: PKCS#8 only; SEC1 ("BEGIN EC PRIVATE KEY") is
+  # rejected at startup. Required when tlsEnabled. Convert with:
+  #   openssl pkcs8 -topk8 -nocrypt -in key.pem -out key.p8.pem
+  # tlsPrivateKeyFile: /etc/clpr/tls/tls.key
+
+  # How this relay dials PEER endpoints (outbound), independent of the server settings above.
+  #   plaintext - always plaintext (default).
+  #   auto      - TLS first; retry in plaintext only if the peer turns out not to speak TLS. A
+  #               peer that has answered over TLS is never downgraded. A rejected certificate, a
+  #               refused connection or a timeout never falls back to plaintext.
+  #   tls       - TLS only; plaintext peers are unreachable.
+  clientTlsMode: plaintext
+  # Peer certificates to accept over TLS regardless of chain, as SHA-384 hashes of the certificate's
+  # PEM text - the node_cert_hash the mirror node publishes (/api/v1/network/nodes), 96 hex
+  # characters, optional 0x prefix. Needed for self-signed peers such as Hiero consensus nodes.
+  # Peers whose certificate chains to a CA in the JDK default trust store need no pin. No hostname
+  # check applies on either path (peers are dialed by IP). Not allowed with clientTlsMode: plaintext.
+  # clientTlsPinnedCertificateHashes:
+  #   - "0x34244d50a8ed4d4cbadf25620d1ab88a32081977d2f8d70ba82ba52b3305a4560824cf6b0106d635ed5c39272fffabe8"
+
+# Named local networks. Each entry declares the proof type and network connection
+# parameters for a chain the relay connects to locally. A network is referenced by one or
+# more clprServices entries (below).
+#
+# Proof types:
+#   QBFT — EVM chain using QBFT consensus (e.g. Hyperledger Besu) in header
+#              validator-selection mode. getLedgerConfiguration returns a
+#              QbftLedgerConfigurationPayload (current block header + EIP-1186 proofs).
+#   QBFTContractMode — the same, with the validator set held by a validator smart contract.
+#   EthereumPOS — EVM chain using Ethereum POS consensus. getLedgerConfiguration returns a
+#               EthereumPosLedgerConfigurationPayload (light-client update + sync committee).
+#
+# (The Hiero proof type is valid only as a channel's peerProofType, not for a local network.)
+localNetworks:
+  # ── Local Besu QBFT chain, header validator-selection mode ──
+  # Bundles are verified by the hop-based QbftHeaderModeVerifier (clpr-smart-contracts): the validator
+  # set is followed by hops (one header per change block), found from the headers' own extraData,
+  # and the node only needs the standard ETH JSON-RPC API.
+  - id: besu-local
+    proofType: QBFT
+    # Common EVM connection parameters (contract reads + submitBundle transactions).
+    evm:
+      # HTTP URL of the EVM JSON-RPC endpoint (default: http://localhost:8545)
+      jsonRpcUrl: http://localhost:8545
+
+      # EIP-155 chain identifier (default: 1 = Ethereum mainnet)
+      chainId: 1337
+
+      # Hard cap on maxFeePerGas in wei. Default Long.MAX_VALUE means no cap.
+      # Example: 500000000000 = 500 gwei cap to protect against gas price spikes.
+      maxGasPriceCap: 9223372036854775807
+
+      # EIP-1559 priority fee (miner tip) in wei (default: 2000000000 = 2 gwei)
+      gasPriorityFee: 2000000000
+
+      # Multiplier applied to the current base fee when computing maxFeePerGas (default: 1.2)
+      gasBufferMultiplier: 1.2
+
+      # Interval in ms between successive on-chain state polls by the listener (default: 1000 = 1s).
+      pollIntervalMs: 1000
+    # QBFT header-mode proof parameters (only used for QBFT networks).
+    qbft:
+      # Maximum messages to include in a single bundle (default: 10).
+      maxMessagesPerBundle: 10
+
+      # Maximum validator-set hops in one bundle (default: 25). A peer whose trust anchor is further
+      # behind is caught up over several bundles: each is proven at the next change block instead of
+      # the head, and the peer's anchor moves there.
+      maxHopsPerBundle: 25
+
+      # Maximum assembled bundle-proof size in bytes; a larger bundle is not emitted, guarding
+      # against a gas/size blowup on the peer's submitBundle (default: 1048576 = 1 MiB). A backstop
+      # behind maxHopsPerBundle; lower maxHopsPerBundle if validator sets are large enough that this
+      # is reached first.
+      maxBundleSize: 1048576
+
+  # ── Local Besu QBFT chain, "contract" validator-selection mode ──
+  # Uncomment for a Besu QBFT chain whose validator set is managed by a validator smart contract
+  # (Besu's qbft.validatorselectionmode: contract) rather than encoded in each block header's
+  # extra_data. This is a DISTINCT network type from besu-local above, not an optional variant of
+  # it — proofType: QBFTContractMode selects it, and a channel keeps its network's mode for its
+  # full life; there is no in-place migration between the two. See docs/configuration.md's
+  # "localNetworks[].qbftContractMode" section for the full requirements (peer-chain gas sizing,
+  # archive-node access).
+  # - id: besu-local-contract-mode
+  #   proofType: QBFTContractMode
+  #   evm:
+  #     jsonRpcUrl: http://localhost:8545
+  #     chainId: 1337
+  #     maxGasPriceCap: 9223372036854775807
+  #     gasPriorityFee: 2000000000
+  #     gasBufferMultiplier: 1.2
+  #     pollIntervalMs: 1000
+  #   qbftContractMode:
+  #     # Hex address of the deployed validator contract. Placeholder — a real deployment
+  #     # never leaves this at the zero address.
+  #     validatorContractAddress: "0x0000000000000000000000000000000000000000"
+  #
+  #     # Storage slot of the validator contract's `address[]` array. Depends on the deployed
+  #     # contract's storage layout — the default proof source assumes a plain Solidity
+  #     # `address[]` state variable (length at the slot, elements at keccak256(slot) + i),
+  #     # matching the Consensys validator-smart-contracts reference implementation.
+  #     arraySlotHex: "0x02"
+  #
+  #     # Maximum messages to include in a single bundle (default: 10).
+  #     maxMessagesPerBundle: 10
+  #
+  #     # Maximum validator-set hops in one bundle (default: 5). Every hop re-proves the whole validator
+  #     # array, so the default is lower than header mode's. A peer further behind is caught up over
+  #     # several bundles, each proven at the next change block.
+  #     maxHopsPerBundle: 5
+  #
+  #     # Maximum assembled bundle-proof size in bytes; a larger bundle is not emitted, guarding
+  #     # against a gas/size blowup on the peer's submitBundle (default: 1048576 = 1 MiB). A backstop
+  #     # behind maxHopsPerBundle.
+  #     maxBundleSize: 1048576
+
+  # ── Local Ethereum (PoS) chain ──
+  # Ethereum mainnet is EVM, so it reuses the evm: block for the EVM side (contract reads +
+  # submitBundle). The sync-committee light-client proof path is configured in the separate
+  # `beacon:` block, which points at a consensus-layer (beacon node) REST endpoint.
+  - id: ethereum-local
+    proofType: EthereumPOS
+    evm:
+      # Execution-layer JSON-RPC endpoint (contract reads + submitBundle transactions).
+      jsonRpcUrl: http://localhost:8545
+      # EIP-155 chain id (1 = Ethereum mainnet).
+      chainId: 1
+    # Ethereum-PoS beacon (consensus-layer) proof parameters (only used for EthereumPOS networks).
+    beacon:
+      # Beacon node REST API base URL for sync-committee light-client data — attested/finalized headers,
+      # sync aggregate, execution block hash + branch, and committee branches (default: http://localhost:5052).
+      beaconApiUrl: http://localhost:5052
+      # Maximum messages to include in an Ethereum-PoS bundle (default: 10).
+      maxMessagesPerBundle: 10
+      # Max retry attempts for a beacon REST call on transient failure (default: 3).
+      maxRetries: 3
+      # Per-request beacon REST response timeout in ms (default: 30000).
+      requestTimeoutMs: 30000
+      # Max sync-committee rotations packed into one bundle (default: 30 — the on-chain verifier's
+      # MAX_ROTATIONS). A peer up to this many periods behind is caught up and its message delivered in a
+      # single bundle against the current finalized block (no archive node needed); a peer further behind is
+      # advanced over several rotation-only bundles until it is within range. Must be 1..30; above 30 the
+      # verifier rejects the over-sized bundle.
+      maxRotationsPerBundle: 30
+      # Max assembled bundle-proof size in bytes (default: 1048576). A larger bundle is shrunk to fit (a peer
+      # submitting an oversized one would risk a gas/size blowup): rotations are cut, or messages halved,
+      # whichever makes it large; it is dropped, with one warning per channel, only if one rotation (or one
+      # message) is still too large. Must be >= 1.
+      maxBundleSize: 1048576
+      # Note: the sync-committee size is NOT configured — it is taken from each committee the beacon API
+      # returns (mainnet 512, minimal-preset devnet 32), so no preset-specific setting is needed.
+
+# ClprService contract deployments the relay operates against. Each entry pins one on-chain
+# ClprService contract on one localNetwork, carries the signing key(s) for its channels, and
+# declares how channels are brought online (predefined by id and/or discovered on-chain).
+clprServices:
+  - # Checksummed hex address of the deployed CLPR Service contract. REQUIRED — the default zero
+    # address is a non-functional placeholder. Multiple services may target the same localNetwork.
+    serviceAddress: "0x0000000000000000000000000000000000000000"
+    # id of the localNetworks entry this contract is deployed on. REQUIRED.
+    localNetwork: besu-local
+
+    # REQUIRED (unless every channel has a per-channel key below): hex-encoded ECDSA
+    # secp256k1 private key used to sign EIP-1559 submitBundle transactions and outbound sync
+    # payloads for every channel on this service without an override. The EVM sender address is
+    # derived from this key. Example value below is the Anvil dev account 0 key — DO NOT use in
+    # production.
+    defaultSigningPrivateKeyHex: "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+
+    # Poll this contract for ChannelCompleted events and register channels that appear
+    # on-chain after startup (default: false). Requires defaultSigningPrivateKeyHex. Opt-in, so
+    # existing deployments are unaffected.
+    discoverChannels: false
+    # Block from which channel discovery starts its ChannelCompleted log scan (default: 0).
+    # Set to the block at which the ClprService was deployed to avoid rescanning the whole chain
+    # from genesis on large networks.
+    discoveryStartBlock: 0
+
+    # Channels registered at startup by id (used when discovery is disabled, or alongside it).
+    # Each channel's peerProofType is resolved at runtime from its on-chain peer chainId (see
+    # peerProofTypes below).
+    predefinedChannels:
+      - "0x0000000000000000000000000000000000000000000000000000000000000001"
+
+    # Optional per-channel signing-key overrides, keyed by channel id. A channel listed
+    # here uses its own key instead of defaultSigningPrivateKeyHex.
+    perChannelSigningPrivateKeyHex: {}
+    #   "0x00...01": "0x<per-channel-key>"
+
+# Failure-backoff policy for the per-channel loops (sync loop + listener poll loop).
+# When a loop iteration throws an unchecked exception the loop survives, logs at ERROR, and
+# waits a bounded, exponentially-growing delay before retrying — never the tight cadence.
+# The first clean iteration resets the backoff. System properties: relay.backoff.baseMs / .capMs.
+backoff:
+  # First-failure backoff in ms; doubles per consecutive failure up to capMs (default: 1000 = 1s).
+  baseMs: 1000
+  # Ceiling on the per-failure backoff in ms (default: 30000 = 30s).
+  capMs: 30000
+
+# Map of peer CAIP-2 chainId -> proof type. Used to resolve a channel's peerProofType from its
+# on-chain peer chainId (for both predefined and discovered channels). An EVM ("eip155:*") peer
+# with no entry here falls back to the local network's proofType; a non-EVM peer (e.g. Hiero) with
+# no entry cannot be served and is skipped. Optional; empty means the built-in defaults.
+# peerProofTypes:
+#   "eip155:1337": QBFT
+#   "hiero:mainnet": Hiero

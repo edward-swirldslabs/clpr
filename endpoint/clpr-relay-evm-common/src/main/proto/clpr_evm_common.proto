@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package org.hiero.clpr.evm;
+
+// SPDX-License-Identifier: Apache-2.0
+option java_package = "org.hiero.clpr.evm";
+// <<<pbj.java_package = "org.hiero.clpr.evm">>> This comment is special code for setting PBJ Compiler java package
+option java_multiple_files = true;
+
+// Proof primitives shared by every EVM-compatible network (QBFT, Ethereum proof-of-stake): an EVM
+// block header and an EIP-1186 storage proof entry. They live in clpr-relay-evm-common because the
+// EVM JSON-RPC client and proof models use them directly, independent of the consensus type.
+
+/**
+ * An EVM block header carried verbatim as its RLP encoding. The receiver
+ * decodes the RLP to reach the validator address from the QBFT extra_data,
+ * the state_root, and other fields needed to verify proofs against the
+ * block. Carrying RLP rather than parsed fields keeps the wire form
+ * canonical with what the EVM node serves and what the receiver's QBFT
+ * verifier already expects.
+ */
+message BlockHeader {
+    /**
+     * Canonical RLP encoding of the block header (the bytes whose keccak256
+     * yields the block hash).
+     */
+    bytes rlp = 1;
+}
+
+/**
+ * One entry in an EIP-1186 storage proof: a (key, value, proof) tuple
+ * proving the value of a single storage slot under the account's storage
+ * trie.
+ */
+message StorageProofEntry {
+    /**
+     * The 32-byte storage slot key (left-padded).
+     */
+    bytes key = 1;
+
+    /**
+     * The slot value in RLP-canonical form (leading zero bytes stripped).
+     */
+    bytes value = 2;
+
+    /**
+     * The RLP-encoded MPT nodes on the path from the account's storage
+     * trie root to the slot leaf.
+     */
+    repeated bytes proof = 3;
+}

@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+package org.hiero.clpr.ethereum;
+
+// SPDX-License-Identifier: Apache-2.0
+option java_package = "org.hiero.clpr.ethereum";
+// <<<pbj.java_package = "org.hiero.clpr.ethereum">>> This comment is special code for setting PBJ Compiler java package
+option java_multiple_files = true;
+
+import "clpr_ledger_configuration.proto";
+
+/**
+ * An Ethereum beacon-chain sync committee: the 512 member BLS public keys plus their precomputed
+ * aggregate. This is the trust-anchor seed a peer's Ethereum-PoS verifier uses (alongside the
+ * genesis validators root and fork version) to authenticate sync-committee signatures.
+ */
+message EthereumPosSyncCommittee {
+    /**
+     * The 512 sync-committee member public keys, 48 bytes each (BLS12-381 G1, compressed).
+     */
+    repeated bytes pubkeys = 1;
+
+    /**
+     * The precomputed aggregate public key of all 512 members (48 bytes).
+     */
+    bytes aggregate_pubkey = 2;
+}
+
+/**
+ * An SSZ beacon block header — the five-field minimal container the peer's Ethereum-PoS verifier
+ * recomputes a {@code hash_tree_root} over to open sync-committee branches against its
+ * {@code state_root} (and, for the update header, to recover the sync-committee signing root). Mirrors
+ * {@code ClprBeaconSpec.BeaconBlockHeader} on the contract side.
+ */
+message EthereumPosBeaconBlockHeader {
+    /** The slot the header is for. */
+    uint64 slot = 1;
+
+    /** The proposer's validator index. */
+    uint64 proposer_index = 2;
+
+    /** The 32-byte root of the parent block header. */
+    bytes parent_root = 3;
+
+    /** The 32-byte beacon state root — the root the sync-committee branches fold to. */
+    bytes state_root = 4;
+
+    /** The 32-byte root of the block body. */
+    bytes body_root = 5;
+}
+
+/**
+ * A beacon {@code SyncAggregate}: the participation bitvector and the BLS aggregate signature the
+ * current committee produced over the update header. Relayed verbatim; the peer verifier checks
+ * supermajority participation and BLS-verifies the aggregate (minus the non-signers) over the update
+ * header's signing root.
+ */
+message EthereumPosSyncAggregate {
+    /**
+     * The SSZ {@code Bitvector[committee_size]} of signers (mainnet 64 bytes / 512 bits; minimal preset
+     * 4 bytes / 32 bits). Bit {@code i} = bit {@code i % 8} of byte {@code i / 8}.
+     */
+    bytes bits = 1;
+
+    /** The BLS12-381 G2 aggregate signature (256-byte EIP-2537 uncompressed). */
+    bytes signature = 2;
+}
+
+/**
+ * Ethereum-PoS-specific wire payload returned by getLedgerConfiguration on Ethereum-mainnet
+ * (post-Merge) endpoints and L2s anchoring to Ethereum L1 — the sync-committee analog of
+ * ClprSeiLedgerConfigurationPayload. Wraps the platform-neutral ClprLedgerConfiguration with the
+ * light-client bootstrap + update material a peer's Ethereum-PoS verifier needs to seed the initial
+ * trust anchor.
+ *
+ * The peer's verifier opens the CURRENT committee under anchor_header.state_root (via
+ * current_sync_committee_branch), opens the NEXT committee under update_header.state_root (via
+ * next_sync_committee_branch), and BLS-verifies that the CURRENT committee signed update_header
+ * (sync_aggregate, minus the non-signers it reconstructs from sync_committee). It then seeds the trust
+ * anchor as {period = period(anchor_header.slot), current, next}. The current committee's full pubkey
+ * set travels so the verifier can reconstruct non-signers; carrying the whole bootstrap+update — rather
+ * than a pre-computed anchor — lets the verifier check the derivation rather than trusting the source.
+ *
+ * This is the light-client-buildable analog of the on-chain EthMainnetCodec.ConfigPayload: a consumer
+ * re-encodes these fields into that RLP proof (plus the service code hash) to complete the channel.
+ */
+message EthereumPosLedgerConfigurationPayload {
+    /**
+     * The CURRENT sync committee (period P = period(anchor_header.slot)), opened under
+     * anchor_header.state_root by current_sync_committee_branch. Its full pubkey set lets the peer's
+     * verifier reconstruct the non-signers of sync_aggregate.
+     */
+    EthereumPosSyncCommittee sync_committee = 1;
+
+    /**
+     * The platform-neutral CLPR configuration of the source ledger, read from contract storage at
+     * the resolved state height.
+     */
+    org.hiero.clpr.ClprLedgerConfiguration ledger_configuration = 2;
+
+    /**
+     * The 32-byte beacon-chain genesis validators root — pins the chain in the sync-committee
+     * signing domain and is part of the trust anchor.
+     */
+    bytes genesis_validators_root = 3;
+
+    /**
+     * The 4-byte consensus fork version in effect for the signing domain over update_header — the
+     * other component of the sync-committee signing domain and the trust anchor.
+     */
+    bytes fork_version = 4;
+
+    /**
+     * The beacon slot the carried sync_committee is current for (equals anchor_header.slot). Its
+     * sync-committee period (slot / SLOTS_PER_SYNC_COMMITTEE_PERIOD) pins the initial trust anchor and
+     * lets the peer's verifier track committee rotation from a known starting period.
+     */
+    uint64 slot = 5;
+
+    /**
+     * The light-client bootstrap's beacon header (period P). The CURRENT committee is opened under its
+     * state_root; its slot fixes the anchor period.
+     */
+    EthereumPosBeaconBlockHeader anchor_header = 6;
+
+    /**
+     * The SSZ current_sync_committee branch (bottom-up siblings) proving sync_committee under
+     * anchor_header.state_root. Forwarded verbatim from the beacon API; its depth follows the fork.
+     */
+    repeated bytes current_sync_committee_branch = 7;
+
+    /**
+     * The update's attested beacon header (period P) that the CURRENT committee signed. The NEXT
+     * committee is opened under its state_root, and sync_aggregate is the signature over its header root.
+     */
+    EthereumPosBeaconBlockHeader update_header = 8;
+
+    /**
+     * The CURRENT committee's aggregate signature over update_header (with the participation bitvector),
+     * authenticating the NEXT committee.
+     */
+    EthereumPosSyncAggregate sync_aggregate = 9;
+
+    /**
+     * The NEXT sync committee (period P+1), opened under update_header.state_root by
+     * next_sync_committee_branch. The consumer derives its on-chain commitment
+     * [pubkeys_root, aggregate] from these keys.
+     */
+    EthereumPosSyncCommittee next_sync_committee = 10;
+
+    /**
+     * The SSZ next_sync_committee branch (bottom-up siblings) proving next_sync_committee under
+     * update_header.state_root. Forwarded verbatim from the beacon API; its depth follows the fork.
+     */
+    repeated bytes next_sync_committee_branch = 11;
+
+    /**
+     * The 32-byte keccak256 of the source ClprService account code (eth_getCode) — the account code
+     * hash later bundles' EIP-1186 account proofs for this service must match. Pinned into the anchor.
+     */
+    bytes code_hash = 12;
+}

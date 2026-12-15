@@ -1,0 +1,983 @@
+{
+  "storage": [
+    {
+      "astId": 2055,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_authorizedService",
+      "offset": 0,
+      "slot": "0",
+      "type": "t_address"
+    },
+    {
+      "astId": 2063,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_messageQueues",
+      "offset": 0,
+      "slot": "1",
+      "type": "t_mapping(t_bytes32,t_mapping(t_uint64,t_struct(MessageValue)2706_storage))"
+    },
+    {
+      "astId": 2066,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_bundleDecodeHelper",
+      "offset": 0,
+      "slot": "2",
+      "type": "t_address"
+    },
+    {
+      "astId": 2069,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_clprEnabled",
+      "offset": 20,
+      "slot": "2",
+      "type": "t_bool"
+    },
+    {
+      "astId": 2072,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_isInitialized",
+      "offset": 21,
+      "slot": "2",
+      "type": "t_bool"
+    },
+    {
+      "astId": 2074,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_channelCount",
+      "offset": 0,
+      "slot": "3",
+      "type": "t_uint256"
+    },
+    {
+      "astId": 2076,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_connectorCount",
+      "offset": 0,
+      "slot": "4",
+      "type": "t_uint256"
+    },
+    {
+      "astId": 2080,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_channelExists",
+      "offset": 0,
+      "slot": "5",
+      "type": "t_mapping(t_bytes32,t_bool)"
+    },
+    {
+      "astId": 2084,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_connectorExists",
+      "offset": 0,
+      "slot": "6",
+      "type": "t_mapping(t_bytes32,t_bool)"
+    },
+    {
+      "astId": 2089,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_connectorRegistrations",
+      "offset": 0,
+      "slot": "7",
+      "type": "t_mapping(t_bytes32,t_bool)"
+    },
+    {
+      "astId": 2093,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_connectorInflightCount",
+      "offset": 0,
+      "slot": "8",
+      "type": "t_mapping(t_bytes32,t_uint256)"
+    },
+    {
+      "astId": 2100,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_connectorQueueCounts",
+      "offset": 0,
+      "slot": "9",
+      "type": "t_mapping(t_bytes32,t_mapping(t_bytes32,t_uint32))"
+    },
+    {
+      "astId": 2104,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_pendingWithdrawals",
+      "offset": 0,
+      "slot": "10",
+      "type": "t_mapping(t_address,t_uint256)"
+    },
+    {
+      "astId": 2110,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_channels",
+      "offset": 0,
+      "slot": "11",
+      "type": "t_mapping(t_bytes32,t_struct(Channel)2686_storage)"
+    },
+    {
+      "astId": 2115,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_connectors",
+      "offset": 0,
+      "slot": "12",
+      "type": "t_mapping(t_bytes32,t_struct(Connector)2698_storage)"
+    },
+    {
+      "astId": 2119,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_endpointManifest",
+      "offset": 0,
+      "slot": "13",
+      "type": "t_struct(EndpointManifestState)2833_storage"
+    },
+    {
+      "astId": 2125,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_peerEndpointManifests",
+      "offset": 0,
+      "slot": "18",
+      "type": "t_mapping(t_bytes32,t_struct(ClprEndpointManifest)2769_storage)"
+    },
+    {
+      "astId": 2128,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_config",
+      "offset": 0,
+      "slot": "19",
+      "type": "t_struct(LedgerConfiguration)2864_storage"
+    },
+    {
+      "astId": 2131,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "economicConfig",
+      "offset": 0,
+      "slot": "27",
+      "type": "t_struct(EconomicConfig)2894_storage"
+    },
+    {
+      "astId": 2135,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_feeAsset",
+      "offset": 0,
+      "slot": "34",
+      "type": "t_struct(FeeAsset)2906_storage"
+    },
+    {
+      "astId": 2140,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_ackedDeleteCursors",
+      "offset": 0,
+      "slot": "35",
+      "type": "t_mapping(t_bytes32,t_uint64)"
+    },
+    {
+      "astId": 8,
+      "contract": "src/ClprService.sol:ClprService",
+      "label": "_owner",
+      "offset": 0,
+      "slot": "36",
+      "type": "t_address"
+    }
+  ],
+  "types": {
+    "t_address": {
+      "encoding": "inplace",
+      "label": "address",
+      "numberOfBytes": "20"
+    },
+    "t_array(t_address)dyn_storage": {
+      "encoding": "dynamic_array",
+      "label": "address[]",
+      "numberOfBytes": "32",
+      "base": "t_address"
+    },
+    "t_array(t_struct(Endpoint)2759_storage)dyn_storage": {
+      "encoding": "dynamic_array",
+      "label": "struct ClprTypes.Endpoint[]",
+      "numberOfBytes": "32",
+      "base": "t_struct(Endpoint)2759_storage"
+    },
+    "t_bool": {
+      "encoding": "inplace",
+      "label": "bool",
+      "numberOfBytes": "1"
+    },
+    "t_bytes32": {
+      "encoding": "inplace",
+      "label": "bytes32",
+      "numberOfBytes": "32"
+    },
+    "t_bytes_storage": {
+      "encoding": "bytes",
+      "label": "bytes",
+      "numberOfBytes": "32"
+    },
+    "t_enum(ChannelStatus)2497": {
+      "encoding": "inplace",
+      "label": "enum ClprTypes.ChannelStatus",
+      "numberOfBytes": "1"
+    },
+    "t_enum(EndpointStatus)2517": {
+      "encoding": "inplace",
+      "label": "enum ClprTypes.EndpointStatus",
+      "numberOfBytes": "1"
+    },
+    "t_mapping(t_address,t_struct(EndpointManifestEntry)2808_storage)": {
+      "encoding": "mapping",
+      "key": "t_address",
+      "label": "mapping(address => struct ClprTypes.EndpointManifestEntry)",
+      "numberOfBytes": "32",
+      "value": "t_struct(EndpointManifestEntry)2808_storage"
+    },
+    "t_mapping(t_address,t_uint256)": {
+      "encoding": "mapping",
+      "key": "t_address",
+      "label": "mapping(address => uint256)",
+      "numberOfBytes": "32",
+      "value": "t_uint256"
+    },
+    "t_mapping(t_bytes32,t_bool)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => bool)",
+      "numberOfBytes": "32",
+      "value": "t_bool"
+    },
+    "t_mapping(t_bytes32,t_mapping(t_bytes32,t_uint32))": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => mapping(bytes32 => uint32))",
+      "numberOfBytes": "32",
+      "value": "t_mapping(t_bytes32,t_uint32)"
+    },
+    "t_mapping(t_bytes32,t_mapping(t_uint64,t_struct(MessageValue)2706_storage))": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => mapping(uint64 => struct ClprTypes.MessageValue))",
+      "numberOfBytes": "32",
+      "value": "t_mapping(t_uint64,t_struct(MessageValue)2706_storage)"
+    },
+    "t_mapping(t_bytes32,t_struct(Channel)2686_storage)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => struct ClprTypes.Channel)",
+      "numberOfBytes": "32",
+      "value": "t_struct(Channel)2686_storage"
+    },
+    "t_mapping(t_bytes32,t_struct(ClprEndpointManifest)2769_storage)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => struct ClprTypes.ClprEndpointManifest)",
+      "numberOfBytes": "32",
+      "value": "t_struct(ClprEndpointManifest)2769_storage"
+    },
+    "t_mapping(t_bytes32,t_struct(Connector)2698_storage)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => struct ClprTypes.Connector)",
+      "numberOfBytes": "32",
+      "value": "t_struct(Connector)2698_storage"
+    },
+    "t_mapping(t_bytes32,t_uint256)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => uint256)",
+      "numberOfBytes": "32",
+      "value": "t_uint256"
+    },
+    "t_mapping(t_bytes32,t_uint32)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => uint32)",
+      "numberOfBytes": "32",
+      "value": "t_uint32"
+    },
+    "t_mapping(t_bytes32,t_uint64)": {
+      "encoding": "mapping",
+      "key": "t_bytes32",
+      "label": "mapping(bytes32 => uint64)",
+      "numberOfBytes": "32",
+      "value": "t_uint64"
+    },
+    "t_mapping(t_uint64,t_struct(MessageValue)2706_storage)": {
+      "encoding": "mapping",
+      "key": "t_uint64",
+      "label": "mapping(uint64 => struct ClprTypes.MessageValue)",
+      "numberOfBytes": "32",
+      "value": "t_struct(MessageValue)2706_storage"
+    },
+    "t_string_storage": {
+      "encoding": "bytes",
+      "label": "string",
+      "numberOfBytes": "32"
+    },
+    "t_struct(Channel)2686_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.Channel",
+      "numberOfBytes": "512",
+      "members": [
+        {
+          "astId": 2639,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "channelId",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2641,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "verifier",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_address"
+        },
+        {
+          "astId": 2644,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "status",
+          "offset": 20,
+          "slot": "1",
+          "type": "t_enum(ChannelStatus)2497"
+        },
+        {
+          "astId": 2646,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "nextMessageId",
+          "offset": 21,
+          "slot": "1",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2648,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "ackedMessageId",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2650,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "receivedMessageId",
+          "offset": 8,
+          "slot": "2",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2653,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "nextExpectedReplyId",
+          "offset": 16,
+          "slot": "2",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2655,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "peerConfigTimestamp",
+          "offset": 0,
+          "slot": "3",
+          "type": "t_uint96"
+        },
+        {
+          "astId": 2657,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "lastConfigTimestamp",
+          "offset": 12,
+          "slot": "3",
+          "type": "t_uint96"
+        },
+        {
+          "astId": 2659,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "sentRunningHash",
+          "offset": 0,
+          "slot": "4",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2661,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "receivedRunningHash",
+          "offset": 0,
+          "slot": "5",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2663,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "salt",
+          "offset": 0,
+          "slot": "6",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2665,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "chainId",
+          "offset": 0,
+          "slot": "7",
+          "type": "t_string_storage"
+        },
+        {
+          "astId": 2667,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "peerServiceAddress",
+          "offset": 0,
+          "slot": "8",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2670,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "peerThrottles",
+          "offset": 0,
+          "slot": "9",
+          "type": "t_struct(Throttles)2749_storage"
+        },
+        {
+          "astId": 2673,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "trustAnchor",
+          "offset": 0,
+          "slot": "11",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2676,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "lastDataMessageId",
+          "offset": 0,
+          "slot": "12",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2679,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "trustAnchorId",
+          "offset": 0,
+          "slot": "13",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2682,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "channelContext",
+          "offset": 0,
+          "slot": "14",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2685,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "endpointManifestVersion",
+          "offset": 0,
+          "slot": "15",
+          "type": "t_uint64"
+        }
+      ]
+    },
+    "t_struct(ClprEndpointManifest)2769_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.ClprEndpointManifest",
+      "numberOfBytes": "96",
+      "members": [
+        {
+          "astId": 2762,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "version",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2764,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "serviceAddress",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2768,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "endpoints",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_array(t_struct(Endpoint)2759_storage)dyn_storage"
+        }
+      ]
+    },
+    "t_struct(Connector)2698_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.Connector",
+      "numberOfBytes": "160",
+      "members": [
+        {
+          "astId": 2689,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "connectorId",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2691,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "connectorContract",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_address"
+        },
+        {
+          "astId": 2693,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "admin",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_address"
+        },
+        {
+          "astId": 2695,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "lockedStake",
+          "offset": 0,
+          "slot": "3",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2697,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "slashCount",
+          "offset": 0,
+          "slot": "4",
+          "type": "t_uint32"
+        }
+      ]
+    },
+    "t_struct(EconomicConfig)2894_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.EconomicConfig",
+      "numberOfBytes": "224",
+      "members": [
+        {
+          "astId": 2867,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "messageExecutionCost",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2869,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "endpointMarginPercent",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2871,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "minLockedStake",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2873,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "minEndpointBond",
+          "offset": 0,
+          "slot": "3",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2875,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "basePenalty",
+          "offset": 0,
+          "slot": "4",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2877,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "penaltyMultiplier",
+          "offset": 0,
+          "slot": "5",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2879,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "slashBanThreshold",
+          "offset": 0,
+          "slot": "6",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2881,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "connectorQueueQuotaPct",
+          "offset": 4,
+          "slot": "6",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2884,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "connectorInboundGasStipend",
+          "offset": 8,
+          "slot": "6",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2887,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxChannels",
+          "offset": 16,
+          "slot": "6",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2890,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxConnectors",
+          "offset": 20,
+          "slot": "6",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2893,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "connectorPaymentGasLimit",
+          "offset": 24,
+          "slot": "6",
+          "type": "t_uint64"
+        }
+      ]
+    },
+    "t_struct(Endpoint)2759_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.Endpoint",
+      "numberOfBytes": "128",
+      "members": [
+        {
+          "astId": 2752,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "ipAddress",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_string_storage"
+        },
+        {
+          "astId": 2754,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "port",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2756,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "tlsCertificate",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2758,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "accountId",
+          "offset": 0,
+          "slot": "3",
+          "type": "t_bytes_storage"
+        }
+      ]
+    },
+    "t_struct(EndpointManifestEntry)2808_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.EndpointManifestEntry",
+      "numberOfBytes": "192",
+      "members": [
+        {
+          "astId": 2802,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "endpoint",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_struct(Endpoint)2759_storage"
+        },
+        {
+          "astId": 2804,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "bond",
+          "offset": 0,
+          "slot": "4",
+          "type": "t_uint256"
+        },
+        {
+          "astId": 2807,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "status",
+          "offset": 0,
+          "slot": "5",
+          "type": "t_enum(EndpointStatus)2517"
+        }
+      ]
+    },
+    "t_struct(EndpointManifestState)2833_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.EndpointManifestState",
+      "numberOfBytes": "160",
+      "members": [
+        {
+          "astId": 2818,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "version",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2820,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "commitment",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2825,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "entries",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_mapping(t_address,t_struct(EndpointManifestEntry)2808_storage)"
+        },
+        {
+          "astId": 2828,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "liveAccounts",
+          "offset": 0,
+          "slot": "3",
+          "type": "t_array(t_address)dyn_storage"
+        },
+        {
+          "astId": 2832,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "liveCounter",
+          "offset": 0,
+          "slot": "4",
+          "type": "t_mapping(t_address,t_uint256)"
+        }
+      ]
+    },
+    "t_struct(FeeAsset)2906_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.FeeAsset",
+      "numberOfBytes": "32",
+      "members": [
+        {
+          "astId": 2902,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "token",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_address"
+        },
+        {
+          "astId": 2905,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "decimals",
+          "offset": 20,
+          "slot": "0",
+          "type": "t_uint8"
+        }
+      ]
+    },
+    "t_struct(LedgerConfiguration)2864_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.LedgerConfiguration",
+      "numberOfBytes": "256",
+      "members": [
+        {
+          "astId": 2847,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "protocolVersion",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2849,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "chainId",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_string_storage"
+        },
+        {
+          "astId": 2851,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "serviceAddress",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2854,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "nanosSinceEpoch",
+          "offset": 0,
+          "slot": "3",
+          "type": "t_uint96"
+        },
+        {
+          "astId": 2857,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "throttles",
+          "offset": 0,
+          "slot": "4",
+          "type": "t_struct(Throttles)2749_storage"
+        },
+        {
+          "astId": 2860,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "trustAnchor",
+          "offset": 0,
+          "slot": "6",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2863,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "trustAnchorId",
+          "offset": 0,
+          "slot": "7",
+          "type": "t_bytes_storage"
+        }
+      ]
+    },
+    "t_struct(MessageValue)2706_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.MessageValue",
+      "numberOfBytes": "96",
+      "members": [
+        {
+          "astId": 2700,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "payload",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_bytes_storage"
+        },
+        {
+          "astId": 2702,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "runningHashAfterProcessing",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_bytes32"
+        },
+        {
+          "astId": 2705,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "connectorIdForReply",
+          "offset": 0,
+          "slot": "2",
+          "type": "t_bytes32"
+        }
+      ]
+    },
+    "t_struct(Throttles)2749_storage": {
+      "encoding": "inplace",
+      "label": "struct ClprTypes.Throttles",
+      "numberOfBytes": "64",
+      "members": [
+        {
+          "astId": 2736,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxMessagesPerBundle",
+          "offset": 0,
+          "slot": "0",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2738,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxMessagePayloadBytes",
+          "offset": 4,
+          "slot": "0",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2740,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxGasPerMessage",
+          "offset": 12,
+          "slot": "0",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2742,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxQueueDepth",
+          "offset": 20,
+          "slot": "0",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2744,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxSyncBytes",
+          "offset": 24,
+          "slot": "0",
+          "type": "t_uint64"
+        },
+        {
+          "astId": 2746,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxLocalEndpoints",
+          "offset": 0,
+          "slot": "1",
+          "type": "t_uint32"
+        },
+        {
+          "astId": 2748,
+          "contract": "src/ClprService.sol:ClprService",
+          "label": "maxPeerEndpoints",
+          "offset": 4,
+          "slot": "1",
+          "type": "t_uint32"
+        }
+      ]
+    },
+    "t_uint256": {
+      "encoding": "inplace",
+      "label": "uint256",
+      "numberOfBytes": "32"
+    },
+    "t_uint32": {
+      "encoding": "inplace",
+      "label": "uint32",
+      "numberOfBytes": "4"
+    },
+    "t_uint64": {
+      "encoding": "inplace",
+      "label": "uint64",
+      "numberOfBytes": "8"
+    },
+    "t_uint8": {
+      "encoding": "inplace",
+      "label": "uint8",
+      "numberOfBytes": "1"
+    },
+    "t_uint96": {
+      "encoding": "inplace",
+      "label": "uint96",
+      "numberOfBytes": "12"
+    }
+  }
+}

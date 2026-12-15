@@ -1,0 +1,75 @@
+name: Catalog Check
+
+# The test catalog's checks and its gap report (`npm run catalog:check`): the suite rules, then the
+# case rules over docs/test-catalog/ and the test titles, then the plan-time check on every run
+# profile's plan, with no cluster. Findings show as annotations; the findings and the gap report go
+# to the job summary. Errors fail the check, and warnings don't. What each check means and how to fix
+# it: catalog/README.md, "Checks and the gap report".
+#
+# On a pull request it also shows the plan diff (--base): each profile's plan against the one the
+# base's own planner makes, and the probe slice of each network whose catalog entry the change adds
+# or edits. It goes to the job summary, with a notice per changed plan, and never fails the check.
+# The checkout is the pull request's merge commit, so its first parent is the base.
+#
+# A paths allowlist, unlike the other workflows' paths-ignore: the catalog is mostly markdown, which
+# those ignore, and only these paths change what the check reads.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "e2e/catalog/**"
+      - "e2e/docs/test-catalog/**"
+      - "e2e/**/test/**"
+      - "e2e/clpr/scenarios.ts"
+      # What a pair wires decides a plan's instances, so a wiring change can change a plan.
+      - "e2e/clpr/lib/wiring/**"
+      - "e2e/shared/lib/catalog/**"
+      - "e2e/shared/lib/scenarios/**"
+      - "e2e/shared/scripts/catalog/**"
+      - "e2e/package.json"
+      - ".github/workflows/e2e-catalog-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: catalog-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The harness lives in the mono-repo's e2e/ directory.
+defaults:
+  run:
+    working-directory: e2e
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The merge commit and its parents: the plan diff plans the first one, the base.
+          fetch-depth: 2
+
+      - name: Setup Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        with:
+          node-version: 24
+          cache: "npm"
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install dependencies
+        run: NPM_CI=1 npm ci
+
+      - name: Catalog check, plan diff and gap report
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            npm run catalog:check -- --base HEAD^1
+          else
+            npm run catalog:check
+          fi

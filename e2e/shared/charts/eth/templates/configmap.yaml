@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-scripts
+  labels:
+    app: {{ .Release.Name }}-eth
+data:
+  eth-genesis.sh: |
+{{ .Values.genesisScript | nindent 4 }}

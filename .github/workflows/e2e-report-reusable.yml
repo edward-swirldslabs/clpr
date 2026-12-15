@@ -1,0 +1,929 @@
+name: E2E Report (reusable)
+
+# The jobs behind the e2e workflow. e2e-report-clpr.yml is a thin caller: it
+# owns the trigger, the dispatch inputs and the concurrency group, and passes
+# its product and inputs here.
+#
+# The checkout is the clpr mono-repo at ./clpr: the harness runs from
+# its e2e/ directory and builds the in-repo smart-contracts/ and endpoint/ as
+# checked out. hiero-consensus-node, the one external sibling, is checked out
+# next to it at ./hiero-consensus-node.
+#
+# Three jobs:
+#   - `plan` plans the run before any cluster starts (.github/scripts/plan-e2e.sh):
+#     the run profile a dispatch's `profile` selects. It uploads the plan and
+#     outputs its shards.
+#   - `shard` runs once per shard of the plan, in parallel, as "e2e (<shard>)",
+#     each job with its own cluster: setup and stage 6 take that shard of the
+#     plan (E2E_PLAN, E2E_SHARD). It doesn't run when the plan holds no shard.
+#   - `e2e` makes the product's one result from the other two
+#     (.github/scripts/aggregate-shards.sh).
+#
+# Nothing below names a sibling repo. The resolver (.github/scripts/resolve-refs.ts)
+# emits `siblings` — the external repos with their resolved refs — and the
+# validate, checkout and run-metadata steps iterate over that. The build caches
+# are the exception: .github/scripts/plan-caches.sh gates each on its sibling
+# being present.
+#
+# Runs on `ubuntu-latest`. The runner needs docker, kind, kubectl, helm, foundry
+# and jq; Java 25, Node 24 and Solo CLI are installed in-job. Only first-party
+# actions/*, our own bg-cache action (.github/actions/bg-cache) and inline shell.
+#
+# Shard names: the primary shard (the product's default presets) keeps the
+# names of the product's single job. Any other shard puts its name in every
+# artifact name, the report sidecar and the coverage report, so two jobs of one
+# product never collide and the baselines only compare a shard with itself.
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        description: "clpr."
+        type: string
+        required: true
+      timeout_minutes:
+        description: "Job timeout. A `uses:` job can't set timeout-minutes, so the caller passes it."
+        type: number
+        required: true
+      nightly_timeout_minutes:
+        description: "Job timeout on the nightly profile, whose primary carries eth1. Blank = timeout_minutes."
+        type: number
+        required: false
+      refs:
+        description: "JSON object of sibling ref overrides (repo → branch/tag/sha). Blank = shared/e2e-refs.json."
+        type: string
+        default: ""
+      test_suites:
+        description: "Scenario ids to provision + run. Blank = the product's default scenarios."
+        type: string
+        default: ""
+      env_overrides:
+        description: "JSON object of env vars to inject into setup."
+        type: string
+        default: ""
+      profile:
+        description: "The run profile to plan (catalog/profiles.ts). Blank = the one the event selects."
+        type: string
+        default: ""
+
+# Read-only. The workflow token reads this repository's contents and its
+# Actions runs and artifacts (the report baseline, coverage baseline and the
+# shard summary).
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # MUST be `solo` — ensure-prerequisites.sh and setup-hiero.sh's `kind-solo`
+  # defaults hardcode this name.
+  KIND_CLUSTER: solo
+  NAMESPACE: default
+  # PROJECT_DIR points at the harness in the mono-repo checkout; the scripts
+  # find the in-repo smart-contracts/ and endpoint/ next to it, and each external
+  # sibling repo in github.workspace, next to the mono-repo.
+  PROJECT_DIR: ${{ github.workspace }}/clpr/e2e
+  E2E_RUN_DIR: ${{ github.workspace }}/clpr/e2e/.e2e-run
+  E2E_PRODUCT: ${{ inputs.product }}
+  # Used in the report title and the run title.
+  PRODUCT_LABEL: CLPR
+  # The forge contract builds run in a background task from before stage 1 to stage 3
+  # ("Start contract builds in the background"), so stage 1 doesn't queue them.
+  CONTRACTS_PREBUILT: "1"
+
+jobs:
+  plan:
+    # The check reads "<caller job> / plan".
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      profile: ${{ steps.plan.outputs.profile }}
+      # The plan's shard ids, as a JSON array.
+      shards: ${{ steps.plan.outputs.shards }}
+      # false when the plan holds no shard: the change affects nothing this product runs.
+      run: ${{ steps.plan.outputs.run }}
+      # Why the plan holds no shard.
+      skipped: ${{ steps.plan.outputs.skipped }}
+      # Blank when there is no plan file (a harness that doesn't plan by profile).
+      plan_artifact: ${{ steps.plan.outputs.plan_artifact }}
+
+    steps:
+      # ── Checkout the mono-repo ─────────────────────────────────────────
+      - name: Checkout clpr
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: clpr
+          fetch-depth: 1
+
+      - name: Setup Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        with:
+          node-version: 24
+          cache: "npm"
+          cache-dependency-path: clpr/e2e/package-lock.json
+
+      # As in `shard`, before any cluster: a malformed `refs` or `test_suites` fails
+      # here. Its `test_suites` output is the presets, comma-separated, which the
+      # plan takes as the primary shard's.
+      - name: Resolve refs
+        id: refs
+        working-directory: clpr/e2e
+        env:
+          INPUT_PRODUCT: ${{ inputs.product }}
+          INPUT_REFS: ${{ inputs.refs }}
+          INPUT_ENV_OVERRIDES: ${{ inputs.env_overrides }}
+          INPUT_TEST_SUITES: ${{ inputs.test_suites }}
+          INPUT_DEFAULT_TEST_SUITES: ""
+        run: npx --yes tsx@4.19.0 .github/scripts/resolve-refs.ts
+
+      - name: Install dependencies
+        working-directory: clpr/e2e
+        run: NPM_CI=1 npm ci
+
+      # The profile and the planner: see the script's header.
+      - name: Plan
+        id: plan
+        working-directory: clpr/e2e
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PROFILE: ${{ inputs.profile }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TEST_SUITES: ${{ steps.refs.outputs.test_suites }}
+          OUT_DIR: ${{ env.E2E_RUN_DIR }}/plan
+          PLAN_ARTIFACT: e2e-plan-${{ github.run_id }}
+        run: bash .github/scripts/plan-e2e.sh
+
+      - name: Upload the plan
+        if: ${{ steps.plan.outputs.plan_artifact != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ${{ steps.plan.outputs.plan_artifact }}
+          path: ${{ env.E2E_RUN_DIR }}/plan/
+          if-no-files-found: error
+          include-hidden-files: true
+
+  shard:
+    # One job per shard of the plan, each with its own cluster. The check reads
+    # "<caller job> / e2e (<shard>)".
+    name: e2e (${{ matrix.shard }})
+    needs: plan
+    # A plan with no shard ends the run here: the change affects nothing this product runs.
+    if: ${{ needs.plan.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    # The nightly primary holds eth1, whose finality takes minutes per hop, so the nightly's profiles get a timeout of their own.
+    timeout-minutes: ${{ needs.plan.outputs.profile == 'nightly' && inputs.nightly_timeout_minutes || inputs.timeout_minutes }}
+    strategy:
+      # Every shard runs to its end: one shard's failure says nothing about another's.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      # The shard of the plan this job takes (shared/lib/catalog/plan.ts reads it).
+      E2E_SHARD: ${{ matrix.shard }}
+      # The shard as names carry it: blank for the primary, which keeps the
+      # names of the product's single job (see "Shard names" above).
+      NAMED_SHARD: ${{ matrix.shard != 'primary' && matrix.shard || '' }}
+      # "<shard>-" for a named shard, blank otherwise: the run-id-only artifact
+      # names splice it in before the run id.
+      SHARD_PREFIX: ${{ matrix.shard != 'primary' && format('{0}-', matrix.shard) || '' }}
+
+    steps:
+      # ── Show workflow parameters ─────────────────────────────────────────
+      # Inputs go through env rather than being interpolated into the script,
+      # so a value containing quotes or $(…) is printed, not executed.
+      - name: Show workflow parameters
+        env:
+          CONCURRENCY_GROUP: e2e-report-${{ inputs.product }}-${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.triggering_actor || github.actor }}
+          REFS: ${{ inputs.refs }}
+          TEST_SUITES: ${{ inputs.test_suites }}
+          ENV_OVERRIDES: ${{ inputs.env_overrides }}
+          PROFILE: ${{ needs.plan.outputs.profile }}
+        run: |
+          echo "Product: ${E2E_PRODUCT}"
+          echo "Concurrency group: ${CONCURRENCY_GROUP}"
+          echo "Triggered by: ${EVENT_NAME} (actor: ${ACTOR})"
+          # Only the raw overrides — "Resolve refs" logs the refs actually used.
+          echo "Ref overrides: ${REFS}"
+          echo "Test suites: ${TEST_SUITES}"
+          echo "Env overrides: ${ENV_OVERRIDES}"
+          echo "Profile: ${PROFILE}"
+          # plan-e2e.sh checked it can name artifacts.
+          echo "Shard: ${E2E_SHARD}"
+
+      # ── Checkout the mono-repo ─────────────────────────────────────────
+      # Submodules: the smart contracts' forge libraries.
+      - name: Checkout clpr
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: clpr
+          fetch-depth: 1
+          submodules: recursive
+
+      # The plan, into the run dir: the report summarizes it, and the logs artifact carries it.
+      - name: Download the plan
+        if: ${{ needs.plan.outputs.plan_artifact != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.plan.outputs.plan_artifact }}
+          path: ${{ env.E2E_RUN_DIR }}/plan
+
+      # This job's shard of the plan drives the run: the planner subcommands the
+      # stages call answer from it (networks, components, wiring, suites, …), and
+      # the bound test files bind on it. Exported before anything starts in the
+      # background, so those tasks see it too. A run that isn't planned has no
+      # plan file and runs its presets.
+      - name: Point the run at its shard of the plan
+        if: ${{ needs.plan.outputs.plan_artifact != '' }}
+        run: echo "E2E_PLAN=${E2E_RUN_DIR}/plan/plan.json" >> "$GITHUB_ENV"
+
+      # The cache action packs with zstd when it is installed and with gzip otherwise (slower, and
+      # the entries are keyed apart). The runner image has no zstd and an empty apt index, hence the
+      # update. It runs behind the checkouts and is joined right before the cache restore starts.
+      - name: Start zstd install in the background
+        working-directory: clpr/e2e
+        run: |
+          bash .github/scripts/bg-task.sh start zstd -- bash -c '
+            command -v zstd >/dev/null || {
+              sudo apt-get update -qq
+              sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq zstd
+            }
+            zstd --version'
+
+      # ── Setup Node early (the ref resolver is TypeScript) ──────────────
+      - name: Setup Node 24
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        with:
+          node-version: 24
+          cache: "npm"
+          cache-dependency-path: clpr/e2e/package-lock.json
+
+      # ── Resolve refs and env_overrides ────────────────────────────────
+      # Precedence (low → high): e2e-refs.json < `refs` overrides.
+      # env_overrides JSON is exported via
+      # $GITHUB_ENV so setup sees them as real env vars.
+      - name: Resolve refs
+        id: refs
+        working-directory: clpr/e2e
+        env:
+          INPUT_PRODUCT: ${{ inputs.product }}
+          # Blank on non-dispatch events; the resolver treats blank as
+          # "fall back to defaults".
+          INPUT_REFS: ${{ inputs.refs }}
+          INPUT_ENV_OVERRIDES: ${{ inputs.env_overrides }}
+          INPUT_TEST_SUITES: ${{ inputs.test_suites }}
+          INPUT_DEFAULT_TEST_SUITES: ""
+        run: npx --yes tsx@4.19.0 .github/scripts/resolve-refs.ts
+
+      # ── Validate that every resolved ref exists ────────────────────────
+      # Fail fast with a clear error before committing to a long run if a
+      # branch/tag/SHA doesn't exist in its repo. Checks every sibling in one
+      # pass so every bad ref surfaces at once.
+      #
+      # Also qualifies branch refs: actions/checkout fetches an unqualified ref
+      # `<ref>` as `refs/heads/<ref>*` — every branch tip with that prefix — which
+      # makes a checkout slow in a repo with many such branches. `siblings` is re-emitted with a
+      # `checkout_ref` per repo (`refs/heads/<ref>` for a branch, the ref as is
+      # for a tag or SHA); the checkout steps read it. actions/checkout still
+      # creates the local branch `<ref>`, so the scripts' checkout_ref logic
+      # (helpers.sh) is unaffected. The `ref` field is left alone for the report.
+      - name: Validate refs
+        id: validate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIBLINGS: ${{ steps.refs.outputs.siblings }}
+          SIBLING_COUNT: ${{ steps.refs.outputs.sibling_count }}
+          # Must match the number of "Checkout sibling N" steps below.
+          CHECKOUT_SLOTS: 1
+        run: |
+          set -uo pipefail
+          failed=0
+          if [ "$SIBLING_COUNT" -gt "$CHECKOUT_SLOTS" ]; then
+            echo "::error::${SIBLING_COUNT} sibling repos but only ${CHECKOUT_SLOTS} checkout steps in e2e-report-reusable.yml. Add a 'Checkout sibling' step and raise CHECKOUT_SLOTS."
+            failed=1
+          fi
+          siblings_with_checkout_ref="$SIBLINGS"
+          while IFS=$'\t' read -r repo repository ref; do
+            # Without read access GitHub reports the repository as missing, which the ref
+            # check below would misreport as a missing ref.
+            if ! gh api "repos/${repository}" --silent 2>/dev/null; then
+              echo "::error::The workflow token can't read ${repository}, which ${repo} is checked out from. It must be a public repository."
+              failed=1
+              continue
+            fi
+            if ! gh api "repos/${repository}/commits/${ref}" --silent 2>/dev/null; then
+              echo "::error::Ref '${ref}' not found in ${repository} — verify the branch, tag, or SHA and try again."
+              failed=1
+              continue
+            fi
+            checkout_ref="$ref"
+            if gh api "repos/${repository}/branches/${ref}" --silent 2>/dev/null; then
+              checkout_ref="refs/heads/${ref}"
+            fi
+            siblings_with_checkout_ref=$(jq -c --arg repo "$repo" --arg checkout_ref "$checkout_ref" \
+              'map(if .repo == $repo then . + {checkout_ref: $checkout_ref} else . end)' <<< "$siblings_with_checkout_ref")
+          done < <(jq -r '.[] | "\(.repo)\t\(.repository)\t\(.ref)"' <<< "$SIBLINGS")
+          echo "siblings=${siblings_with_checkout_ref}" >> "$GITHUB_OUTPUT"
+          exit "$failed"
+
+      - name: Setup Java 25
+        uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95  # v5.6.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # ── Everything that feeds the environment of the background work ────
+      # These steps only export variables. They run before anything is started
+      # in the background, so the background processes see the same env that
+      # the stage steps see.
+
+      # Every setup step reads the scenario selection, and stage 6 and the
+      # coverage collection pass it on as --scenarios. Blank under a plan: the
+      # plan job planned with the same presets, and a shard refuses a --scenarios
+      # other than its own presets (a network shard has none). Delimiter form so
+      # a newline in the value can't inject other variables.
+      - name: Export setup scenarios
+        env:
+          E2E_SCENARIOS: ${{ needs.plan.outputs.plan_artifact == '' && steps.refs.outputs.test_suites || '' }}
+        run: |
+          delim="E2E_SCENARIOS_EOF_${RANDOM}${RANDOM}"
+          printf 'E2E_SCENARIOS<<%s\n%s\n%s\n' "$delim" "$E2E_SCENARIOS" "$delim" >> "$GITHUB_ENV"
+
+      # The WRAPS download (about 2 GB) is only needed by stage 1: start it now so it
+      # overlaps everything up to stage 1. It runs set-env-vars.sh, so it must start
+      # after the env exports above. Best effort: if it fails, stage 1 stages the keys
+      # itself and fails there. Stage 1 waits on the staging lock while this is still running.
+      - name: Start WRAPS staging in the background
+        working-directory: clpr/e2e
+        env:
+          PRODUCT: ${{ env.E2E_PRODUCT }}
+        run: |
+          mkdir -p "${E2E_RUN_DIR}"
+          nohup bash shared/scripts/networks/stage-wraps.sh > "${E2E_RUN_DIR}/early-wraps.log" 2>&1 &
+
+      # ── Clone the sibling repos ────────────────────────────────────────
+      # The scripts expect each next to the mono-repo, in github.workspace. Each
+      # sibling's `repository` (owner/name) comes from the resolver:
+      # hiero-consensus-node is under hiero-ledger, unless a `$repositories`
+      # entry in e2e-refs.json (or the dispatch's `refs`) names another public
+      # repository. The path stays the repo key either way.
+      #
+      # One fixed step per slot, each reading its repo from the resolver's
+      # `siblings` list: actions/checkout can't loop. Unused slots are skipped.
+      # "Validate refs" fails the run if there are more siblings than slots.
+      - name: Checkout sibling 1 ${{ fromJSON(steps.refs.outputs.siblings)[0].repo }}
+        if: ${{ fromJSON(steps.refs.outputs.sibling_count) > 0 }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ fromJSON(steps.refs.outputs.siblings)[0].repository }}
+          ref: ${{ fromJSON(steps.validate.outputs.siblings)[0].checkout_ref }}
+          path: ${{ fromJSON(steps.refs.outputs.siblings)[0].repo }}
+          fetch-depth: 1
+
+      # ── Toolchain + prerequisites, in the background ────────────────────
+      # The tool installs and the prerequisites (kind cluster, npm install) need
+      # no action step, so they run alongside the cache restores below instead of
+      # in front of them. They need the checkouts (the smart-contracts npm
+      # install) and the env exported above, hence the position. "Setup
+      # prerequisites" joins them and surfaces their log and exit code.
+      # bg-task.sh gives the chain private GITHUB_ENV/GITHUB_PATH files that the
+      # join replays: a step that has already ended can't have them read.
+      - name: Start toolchain + prerequisites in the background
+        working-directory: clpr/e2e
+        run: |
+          bash .github/scripts/bg-task.sh start prereqs -- bash -c '
+            set -euo pipefail
+            export PATH="$HOME/.foundry/bin:$PATH"
+            bash .github/scripts/install-ci-tools.sh
+            SETUP_STAGE=prereqs bash .github/scripts/run-setup.sh
+          '
+
+      # ── Capture run metadata for the report ────────────────────────────
+      # Builds run-meta.json via jq so every user-controlled value (refs, etc.)
+      # is fed in as a typed arg rather than string-interpolated into a
+      # HEREDOC — no JSON-break risk if any of them contain " or \n.
+      #
+      # `refs` is clpr-e2e (the mono-repo commit) followed by each sibling in
+      # resolver order. The key order is part of the format: the report's drift
+      # section follows it.
+      - name: Capture run metadata
+        id: meta
+        working-directory: clpr/e2e
+        env:
+          TRIGGERED_BY: ${{ github.event_name }}
+          TRIGGER_ACTOR: ${{ github.triggering_actor || github.actor }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REF_SOURCE: ${{ steps.refs.outputs.source }}
+          E2E_REF: ${{ github.ref_name }}
+          SIBLINGS: ${{ steps.refs.outputs.siblings }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${E2E_RUN_DIR}"
+          STARTED_AT=$(date -u -Iseconds)
+          STARTED_EPOCH=$(date -u +%s)
+          e2e_sha=$(git rev-parse HEAD)
+          {
+            echo "started_epoch=${STARTED_EPOCH}"
+            echo "e2e_sha=${e2e_sha}"
+          } >> "$GITHUB_OUTPUT"
+
+          # Each sibling's checked-out SHA becomes a `sha_<repo_with_underscores>`
+          # step output (the build caches key on these) and a refs entry.
+          # `repository` (owner/name) is what the report's drift section compares in.
+          refs_json=$(jq -n --arg ref "$E2E_REF" --arg sha "$e2e_sha" '{"clpr-e2e": {ref: $ref, resolved_sha: $sha}}')
+          while IFS=$'\t' read -r repo repository ref key; do
+            sha=$(git -C "../../${repo}" rev-parse HEAD)
+            echo "sha_${key}=${sha}" >> "$GITHUB_OUTPUT"
+            refs_json=$(jq --arg repo "$repo" --arg repository "$repository" --arg ref "$ref" --arg sha "$sha" \
+              '. + {($repo): {ref: $ref, resolved_sha: $sha, repository: $repository}}' <<< "$refs_json")
+          done < <(jq -r '.[] | "\(.repo)\t\(.repository)\t\(.ref)\t\(.key)"' <<< "$SIBLINGS")
+
+          cpus=$(nproc)
+          mem_kb=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+          mem_gb=$(( mem_kb / 1024 / 1024 ))
+
+          # gradle_version <repo> — the Gradle version its wrapper pins, which
+          # keys that repo's gradle cache below.
+          gradle_version() {
+            local props="../../$1/gradle/wrapper/gradle-wrapper.properties" url v
+            if [ ! -f "$props" ]; then
+              echo "::error::Missing $props after checkout" >&2
+              return 1
+            fi
+            url="$(grep -E '^distributionUrl=' "$props" | cut -d= -f2-)"
+            v="${url##*gradle-}"
+            v="${v%-bin.zip}"
+            v="${v%-all.zip}"
+            if [ -z "$v" ] || [ "$v" = "$url" ]; then
+              echo "::error::Unable to derive Gradle version from $props" >&2
+              return 1
+            fi
+            echo "$v"
+          }
+
+          hiero_gradle_version=$(gradle_version hiero-consensus-node)
+          echo "hiero_gradle_version=$hiero_gradle_version" >> "$GITHUB_OUTPUT"
+          jq -n \
+            --arg triggered_by  "$TRIGGERED_BY" \
+            --arg trigger_actor "$TRIGGER_ACTOR" \
+            --arg run_id        "$RUN_ID" \
+            --arg run_url       "$RUN_URL" \
+            --arg run_started   "$STARTED_AT" \
+            --arg ref_source    "$REF_SOURCE" \
+            --arg hiero_gradle_version "$hiero_gradle_version" \
+            --arg shard         "$NAMED_SHARD" \
+            --argjson refs      "$refs_json" \
+            --argjson cpus      "$cpus" \
+            --argjson mem_gb    "$mem_gb" \
+            '{
+              triggered_by:    $triggered_by,
+              trigger_actor:   $trigger_actor,
+              run_id:          $run_id,
+              run_url:         $run_url,
+              run_started_at:  $run_started,
+              duration_seconds: 0,
+              ref_source:      $ref_source,
+              hiero_gradle_version: $hiero_gradle_version
+            }
+            + (if $shard == "" then {} else {shard: $shard} end)
+            + {
+              refs:            $refs,
+              runner: {os: "linux", arch: "x64", cpus: $cpus, mem_gb: $mem_gb}
+            }' > "${E2E_RUN_DIR}/run-meta.json"
+
+      # ── Build caches for the siblings with build output worth keeping ────
+      # Restored in the background, next to the toolchain + prerequisites task,
+      # by our own action: a `run:` step never sees the cache service credentials,
+      # and actions/cache can't be backgrounded. .github/scripts/plan-caches.sh
+      # lists the caches (one set per repo this run checked out, with the keys
+      # and paths the actions/cache steps used, so existing entries still hit);
+      # the action restores them concurrently, and saves them at job end like
+      # actions/cache: only after a green job, and only an entry whose own key
+      # was not an exact hit. "Wait for caches" joins the restore.
+      #
+      # Gradle gets two caches, because they change at different rates:
+      #   - dependencies (~/.gradle/caches without the build cache, plus the
+      #     wrapper), keyed on the build files: an exact hit almost always,
+      #     saved again only when a build file changes;
+      #   - the build cache (task outputs), keyed on the sibling SHA, so every
+      #     new commit saves a fresh entry and restore-keys brings back the newest
+      #     one. Gradle then rebuilds only the tasks whose inputs changed.
+      - name: Plan caches
+        id: caches
+        working-directory: clpr/e2e
+        env:
+          OS_NAME: ${{ runner.os }}
+          SIBLINGS: ${{ steps.refs.outputs.siblings }}
+          HIERO_GRADLE_VERSION: ${{ steps.meta.outputs.hiero_gradle_version }}
+          GRADLE_DEPS_HASH_HIERO: ${{ hashFiles('hiero-consensus-node/**/*.gradle*', 'hiero-consensus-node/**/gradle-wrapper.properties') }}
+          SHA_HIERO: ${{ steps.meta.outputs.sha_hiero_consensus_node }}
+          # The in-repo smart contracts build from the mono-repo commit.
+          SHA_CLPR_SMART_CONTRACTS: ${{ steps.meta.outputs.e2e_sha }}
+          SMART_CONTRACTS_PATH: clpr/smart-contracts
+        run: |
+          set -euo pipefail
+          entries="$(bash .github/scripts/plan-caches.sh)"
+          echo "$entries" | jq .
+          echo "entries=${entries}" >> "$GITHUB_OUTPUT"
+
+      # The action lives in the mono-repo checkout, under e2e/.
+      - name: Wait for zstd
+        working-directory: clpr/e2e
+        run: bash .github/scripts/bg-task.sh wait zstd
+
+      - name: Start cache restore in the background
+        uses: ./clpr/e2e/.github/actions/bg-cache
+        with:
+          entries: ${{ steps.caches.outputs.entries }}
+
+      - name: Wait for caches
+        timeout-minutes: 20
+        working-directory: clpr/e2e
+        run: bash .github/scripts/bg-task.sh wait caches
+
+      # ── Run setup — one step per stage ─────────────────────────────────
+      # The prerequisites step runs once first (kind cluster, npm install);
+      # each later stage is guarded by the previous stage's exit_code, giving a
+      # distinct pass/fail badge per stage. setup.log and steps.jsonl accumulate.
+      # run-setup.sh writes setup.status as 1 when a stage starts and its real
+      # exit code when it ends, so a stage killed mid-run reads as failed.
+      - name: Setup prerequisites
+        id: setup_prereqs
+        timeout-minutes: 20
+        working-directory: clpr/e2e
+        run: bash .github/scripts/bg-task.sh wait prereqs
+
+      # The forge contract builds (the smart contracts + fixtures) are the one thing stage 3 needs
+      # that takes minutes when the forge cache misses, which it does for every new commit. Start them here, in the
+      # background, so they overlap stages 1 and 2; stage 3 joins them (E2E_JOIN_BG_TASK). They
+      # need forge, the smart-contracts npm install and the forge caches, all done by now.
+      - name: Start contract builds in the background
+        working-directory: clpr/e2e
+        run: |
+          bash .github/scripts/bg-task.sh start contracts -- \
+            bash "${E2E_PRODUCT}/scripts/setup-scenarios.sh" --prepare-contracts ${E2E_SCENARIOS:+--scenarios "$E2E_SCENARIOS"}
+
+      # Stage 1 also runs the clpr-relay image build (stage 2 consumes it) while hiero1 keeps
+      # it busy, so a build failure fails this step: see the prepare_relay_image.log task log.
+      - name: Setup networks + build relay image and contracts (STAGE 1)
+        timeout-minutes: 15
+        id: setup_networks
+        if: ${{ !cancelled() && steps.setup_prereqs.outcome == 'success' }}
+        working-directory: clpr/e2e
+        env:
+          SETUP_STAGE: networks
+        run: bash .github/scripts/run-setup.sh
+
+      - name: Setup components (STAGE 2)
+        timeout-minutes: 5
+        id: setup_components
+        if: ${{ !cancelled() && steps.setup_networks.outcome == 'success' }}
+        working-directory: clpr/e2e
+        env:
+          SETUP_STAGE: components
+        run: bash .github/scripts/run-setup.sh
+
+      - name: Deploy (STAGE 3)
+        timeout-minutes: 10
+        id: setup_deploy
+        if: ${{ !cancelled() && steps.setup_components.outcome == 'success' }}
+        working-directory: clpr/e2e
+        env:
+          SETUP_STAGE: deploy
+          # Waits for the contract builds started before stage 1; their failure fails this stage.
+          E2E_JOIN_BG_TASK: contracts
+        run: bash .github/scripts/run-setup.sh
+
+      - name: Initialize services (STAGE 4)
+        timeout-minutes: 5
+        id: setup_init
+        if: ${{ !cancelled() && steps.setup_deploy.outcome == 'success' }}
+        working-directory: clpr/e2e
+        env:
+          SETUP_STAGE: init
+        run: bash .github/scripts/run-setup.sh
+
+      - name: Setup connections (STAGE 5)
+        timeout-minutes: 25
+        id: setup_connections
+        if: ${{ !cancelled() && steps.setup_init.outcome == 'success' }}
+        working-directory: clpr/e2e
+        env:
+          SETUP_STAGE: connections
+        run: bash .github/scripts/run-setup.sh
+
+      # ── Run the scenarios' test suites (only if setup succeeded) ────────
+      # The scenario-driven runner derives the suite files from the catalog
+      # (the shard's suites under a plan; else E2E_SCENARIOS' presets, or the
+      # product's default set when it is empty), runs
+      # them continuing past failures, writes per-suite artifacts under
+      # $E2E_RUN_DIR/tests, and exits non-zero if any gating suite failed.
+      # E2E_TEST_POOL_SIZE > 1 runs them by their declared placement
+      # (SUITE_PLACEMENT and TEST_PHASES in <product>/scenarios.ts): phases one
+      # after another, each phase's tracks that many at a time. env_overrides can
+      # set it; "1" runs every suite sequentially in planner order.
+      - name: Run tests (STAGE 6)
+        id: tests
+        if: ${{ !cancelled() && steps.setup_connections.outcome == 'success' }}
+        working-directory: clpr/e2e
+        env:
+          E2E_TEST_POOL_SIZE: ${{ env.E2E_TEST_POOL_SIZE || '6' }}
+        run: bash "${E2E_PRODUCT}/scripts/tests/run-${E2E_PRODUCT}-tests.sh" ${E2E_SCENARIOS:+--scenarios "$E2E_SCENARIOS"}
+
+      # ── API-surface coverage: capture raw inputs while the cluster is up ──
+      # Block files (hiero1 from the Solo MinIO bucket) plus a snapshot of the
+      # protos each node was built from; the analysis runs offline on them
+      # below. Report-only: never changes the run's outcome. A checkout without
+      # the tooling skips with a notice.
+      - name: Collect coverage inputs
+        id: coverage_inputs
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        continue-on-error: true
+        working-directory: clpr/e2e
+        run: |
+          if [ ! -f shared/scripts/coverage/collect.sh ]; then
+            echo "::notice::API coverage tooling is not in this checkout; skipping."
+            exit 0
+          fi
+          bash shared/scripts/coverage/collect.sh "${E2E_PRODUCT}" ${E2E_SCENARIOS:+--scenarios "$E2E_SCENARIOS"}
+
+      # ── Diagnostics — always run, even on failure ──────────────────────
+      - name: Collect diagnostics
+        if: ${{ !cancelled() }}
+        working-directory: clpr/e2e
+        run: bash .github/scripts/collect-diagnostics.sh
+
+      # ── Update run-meta with final duration ───────────────────────────
+      - name: Finalize run metadata
+        if: ${{ !cancelled() }}
+        working-directory: clpr/e2e
+        env:
+          EPOCH: ${{ steps.meta.outputs.started_epoch }}
+        run: |
+          NOW=$(date -u +%s)
+          DUR=$((NOW - ${EPOCH:-$NOW}))
+          if [ -f "${E2E_RUN_DIR}/run-meta.json" ]; then
+            jq --argjson d "$DUR" '.duration_seconds = $d' "${E2E_RUN_DIR}/run-meta.json" > "${E2E_RUN_DIR}/run-meta.json.tmp"
+            mv "${E2E_RUN_DIR}/run-meta.json.tmp" "${E2E_RUN_DIR}/run-meta.json"
+          fi
+
+      # ── Generate the markdown report ──────────────────────────────────
+      - name: Generate report
+        id: generate-report
+        if: ${{ !cancelled() }}
+        working-directory: clpr/e2e
+        env:
+          E2E_REPORT_TITLE: ${{ env.PRODUCT_LABEL }} E2E Tests Run${{ env.NAMED_SHARD && format(' ({0})', env.NAMED_SHARD) || '' }}
+          E2E_REPORT_DIR: ${{ github.workspace }}/clpr/e2e/${{ inputs.product }}/reports
+          # The sibling-drift section shells `gh api .../compare` for the
+          # commits between the last green run's refs and this run's.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Skips a redundant full reinstall on every successful run.
+          [ -d node_modules ] || npm run install:safe --no-audit --no-fund
+          report_path=$(npx tsx .github/scripts/generate-report.ts)
+          echo "report_path=${report_path}" >> "$GITHUB_OUTPUT"
+          # The sidecar is written next to the report with the same basename.
+          # Its name encodes the fields the baseline discovery filters on, so it
+          # can discard runs from the artifact listing alone without paying for
+          # a download each. A named shard follows the workflow.
+          sidecar_path="${report_path%.md}.meta.json"
+          if [ -f "$sidecar_path" ]; then
+            echo "sidecar_path=${sidecar_path}" >> "$GITHUB_OUTPUT"
+            meta_artifact_name=$(jq -r '
+              "e2e-meta-\(.workflow)\(if (.shard // "") == "" then "" else "-\(.shard)" end)-\(if (.lane // "") == "" then "main" else .lane end)-\(.category)-\(.status)-\(.run_id)"
+            ' "$sidecar_path")
+            echo "meta_artifact_name=${meta_artifact_name}" >> "$GITHUB_OUTPUT"
+            echo "Sidecar artifact: ${meta_artifact_name}"
+          else
+            echo "::warning::No .meta.json sidecar beside ${report_path}; later runs cannot use this one as a baseline."
+          fi
+          echo "Generated: ${report_path}"
+          head -40 "${report_path}"
+          # Append the full report to the GitHub job summary for visibility on the Actions page
+          cat "${report_path}" >> "$GITHUB_STEP_SUMMARY"
+
+      # ── API-surface coverage report (report-only) ─────────────────────
+      # coverage.json + a self-contained index.html + summary.md from the
+      # inputs collected after stage 6. The artifact name carries shard and
+      # category so a later run can find the previous nightly to diff against.
+      - name: Generate coverage report
+        id: coverage
+        if: ${{ !cancelled() && steps.coverage_inputs.outcome == 'success' }}
+        continue-on-error: true
+        working-directory: clpr/e2e
+        env:
+          # fetch-baseline.ts lists and downloads the previous coverage artifact.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f shared/scripts/coverage/analyze.ts ]; then
+            echo "::notice::API coverage tooling is not in this checkout; skipping."
+            exit 0
+          fi
+          out="${E2E_RUN_DIR}/coverage"
+          baseline="${RUNNER_TEMP}/coverage-baseline.json"
+          npx tsx shared/scripts/coverage/fetch-baseline.ts --product "${E2E_PRODUCT}" --lane main \
+            ${NAMED_SHARD:+--shard "$NAMED_SHARD"} --exclude-run "${{ github.run_id }}" --out "$baseline" || true
+          npx tsx shared/scripts/coverage/analyze.ts --inputs "${E2E_RUN_DIR}/coverage-inputs" --out "$out" \
+            --baseline "$baseline" \
+            --artifact-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts"
+          name=$(jq -r '"e2e-coverage-\(.run.product)\(if (.run.shard // "") == "" then "" else "-\(.run.shard)" end)-\(.run.lane // "main")-\(.run.category)-${{ github.run_id }}"' "$out/coverage.json")
+          echo "dir=$out" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$name" >> "$GITHUB_OUTPUT"
+          cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # ── Summarize for the run title + checks page ─────────────────────
+      - name: Compute summary status
+        id: summary
+        if: ${{ !cancelled() }}
+        working-directory: clpr/e2e
+        run: |
+          # Writes key=value to GITHUB_OUTPUT using the heredoc syntax GitHub
+          # Actions documents for values containing special characters (emoji,
+          # newlines). The key=value form silently breaks when the value contains
+          # multi-byte UTF-8 sequences: the runner splits on unexpected bytes and
+          # reports "Invalid format '<rest-of-value>'".
+          output_kv() {
+            local key="$1" val="$2" delim="GH_OUT_EOF_${RANDOM}"
+            printf '%s<<%s\n%s\n%s\n' "$key" "$delim" "$val" "$delim" >> "$GITHUB_OUTPUT"
+          }
+
+          # setup.status holds the last stage that ran: 0 if all stages passed,
+          # non-zero if any failed or was killed (later stages are skipped).
+          # Missing means setup never ran (e.g. "Validate refs" failed first).
+          setup_exit=$(cat "${E2E_RUN_DIR}/setup.status" 2>/dev/null || echo 1)
+          if [ "$setup_exit" != "0" ]; then
+            failed_step=$(jq -sr 'map(select(.status == "failed")) | .[0].id // "unknown"' "${E2E_RUN_DIR}/steps.jsonl" 2>/dev/null || echo "unknown")
+            output_kv status fail
+            output_kv title "${PRODUCT_LABEL} E2E ❌ setup failed at step ${failed_step}"
+          else
+            any_test_fail=0
+            for f in "${E2E_RUN_DIR}"/tests/*.exit; do
+              [ -f "$f" ] || continue
+              # Known-issue suites are non-gating tracked-bug canaries (expected to
+              # fail); skip them so the run title matches the MD report verdict.
+              # Files are named by basename of the test file (e.g. known-issue-relay-backlog.exit).
+              case "$(basename "$f")" in
+                known-issue-*) continue ;;
+              esac
+              code=$(cat "$f")
+              [ "$code" != "0" ] && any_test_fail=1
+            done
+            if [ "$any_test_fail" = "1" ]; then
+              output_kv status fail
+              output_kv title "${PRODUCT_LABEL} E2E ❌ test failures"
+            else
+              output_kv status pass
+              output_kv title "${PRODUCT_LABEL} E2E ✅ all green"
+            fi
+          fi
+
+      # ── Upload artifacts ──────────────────────────────────────────────
+      - name: Upload artifacts
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: e2e-logs-${{ env.SHARD_PREFIX }}${{ github.run_id }}
+          # Raw coverage inputs (block files) go to their own short-lived artifact below.
+          path: |
+            ${{ env.E2E_RUN_DIR }}
+            !${{ env.E2E_RUN_DIR }}/coverage-inputs
+          retention-days: 15
+          include-hidden-files: true
+
+      # The markdown report and its sidecar are artifacts, not git objects. The
+      # sidecar carries a long retention because the report's drift section
+      # reads it to find the last green run.
+      - name: Upload report sidecar
+        if: ${{ !cancelled() && steps.generate-report.outputs.meta_artifact_name != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ${{ steps.generate-report.outputs.meta_artifact_name }}
+          path: ${{ steps.generate-report.outputs.sidecar_path }}
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Upload markdown report
+        id: upload-report
+        if: ${{ !cancelled() && steps.generate-report.outputs.report_path != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: e2e-report-${{ env.SHARD_PREFIX }}${{ github.run_id }}
+          path: ${{ steps.generate-report.outputs.report_path }}
+          retention-days: 30
+          if-no-files-found: error
+
+      # 90 days, like the sidecar: the next runs diff against the latest
+      # scheduled run's coverage.json.
+      - name: Upload coverage report
+        if: ${{ !cancelled() && steps.coverage.outputs.artifact_name != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: ${{ steps.coverage.outputs.artifact_name }}
+          path: ${{ steps.coverage.outputs.dir }}
+          retention-days: 90
+          if-no-files-found: ignore
+
+      # Block files and schema snapshots, enough to re-run the analysis offline
+      # (npm run coverage:analyze -- --inputs <dir>). Tens of MB, so kept briefly.
+      - name: Upload coverage inputs
+        if: ${{ !cancelled() && steps.coverage_inputs.outcome == 'success' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: e2e-coverage-inputs-${{ env.SHARD_PREFIX }}${{ github.run_id }}
+          path: ${{ env.E2E_RUN_DIR }}/coverage-inputs
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ── One result per product ─────────────────────────────────────────
+  # The run's one stable check ("<caller job> / e2e"). It runs whatever happened
+  # before it, cancellation included. Every shard gates; see
+  # .github/scripts/aggregate-shards.sh for the rules.
+  e2e:
+    name: e2e
+    needs: [plan, shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout the aggregate scripts
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          path: clpr
+          fetch-depth: 1
+          sparse-checkout: e2e/.github/scripts
+
+      # Best effort: each shard job's conclusion, duration and link, for the
+      # summary and for naming the shards that failed. The result never reads it.
+      - name: Read the shard jobs
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs
+        run: |
+          gh api --paginate "${JOBS}?per_page=100" \
+              --jq '.jobs[] | {name, conclusion, status, started_at, completed_at, html_url}' \
+            | jq -s . > "${RUNNER_TEMP}/jobs.json" \
+            || { rm -f "${RUNNER_TEMP}/jobs.json"; echo "::notice::The run's jobs couldn't be read; the summary lists no result per shard."; }
+
+      # Best effort: the plan, for the values its focus names that no shard
+      # provides (`unsatisfiable`). Without it the status carries no warning.
+      - name: Download the plan
+        if: ${{ always() && needs.plan.outputs.plan_artifact != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ${{ needs.plan.outputs.plan_artifact }}
+          path: ${{ runner.temp }}/plan
+
+      - name: Aggregate the shards
+        id: result
+        if: ${{ always() }}
+        working-directory: clpr/e2e
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          SHARDS_RESULT: ${{ needs.shard.result }}
+          RUN: ${{ needs.plan.outputs.run }}
+          SHARDS: ${{ needs.plan.outputs.shards }}
+          SKIPPED: ${{ needs.plan.outputs.skipped }}
+          PROFILE: ${{ needs.plan.outputs.profile }}
+          JOBS_FILE: ${{ runner.temp }}/jobs.json
+          PLAN_FILE: ${{ runner.temp }}/plan/plan.json
+        run: bash .github/scripts/aggregate-shards.sh
+
+      # With more than one shard: the networks every suite exercised across all of them, from each
+      # shard's logs artifact (.github/scripts/summarize-shard-networks.ts). It never sets the check's
+      # result, which the steps above decided: a failure here shows on the step and leaves the job alone.
+      - name: Setup Node 24
+        if: ${{ always() && needs.plan.outputs.run == 'true' && contains(needs.plan.outputs.shards, ',') }}
+        continue-on-error: true
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        with:
+          node-version: 24
+
+      - name: Download the shards' logs
+        if: ${{ always() && needs.plan.outputs.run == 'true' && contains(needs.plan.outputs.shards, ',') }}
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: e2e-logs-*${{ github.run_id }}
+          path: ${{ runner.temp }}/shard-logs
+
+      - name: Networks exercised across the shards
+        if: ${{ always() && needs.plan.outputs.run == 'true' && contains(needs.plan.outputs.shards, ',') }}
+        continue-on-error: true
+        working-directory: clpr/e2e
+        env:
+          SHARDS: ${{ needs.plan.outputs.shards }}
+          RUN_ID: ${{ github.run_id }}
+          LOGS_DIR: ${{ runner.temp }}/shard-logs
+        run: npx --yes tsx@4.19.0 .github/scripts/summarize-shard-networks.ts

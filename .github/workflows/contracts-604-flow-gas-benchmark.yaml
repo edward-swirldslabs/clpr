@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+name: "Contracts 604: [FLOW] Gas Benchmark"
+
+on:
+  pull_request:
+    paths:
+      - "smart-contracts/**"
+      - ".github/workflows/contracts-604-flow-gas-benchmark.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "smart-contracts/**"
+      - ".github/workflows/contracts-604-flow-gas-benchmark.yaml"
+
+defaults:
+  run:
+    working-directory: smart-contracts
+    shell: bash
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gas-benchmark-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  gas-regression:
+    name: Gas Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - name: Run Forge build source
+        run: forge build src --deny warnings
+
+      - name: Run Forge build tests
+        run: FOUNDRY_PROFILE=test forge build --deny warnings
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Check gas regression (forge baselines)
+        run: npm run gas:check

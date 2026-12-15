@@ -1,0 +1,12 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: KubeletConfiguration
+        # Retain much more container log history on the node.
+        # Default is 10Mi x 5 files; bump both so `kubectl logs` reaches
+        # further back in time for the clpr-relay (and other) containers.
+        containerLogMaxSize: "100Mi"
+        containerLogMaxFiles: 10

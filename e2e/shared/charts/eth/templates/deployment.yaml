@@ -1,0 +1,117 @@
+{{- $gen := printf "%s:%s" .Values.images.genesisGenerator.repository .Values.images.genesisGenerator.tag -}}
+{{- $geth := printf "%s:%s" .Values.images.geth.repository .Values.images.geth.tag -}}
+{{- $nimbus := printf "%s:%s" .Values.images.nimbus.repository .Values.images.nimbus.tag -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app: {{ .Release.Name }}-eth
+spec:
+  replicas: 1
+  # One chain per release: never run a second pod (a second genesis) next to the first.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-eth
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-eth
+    spec:
+      # All chain data lives in the pod's emptyDir: the network is disposable, and a new pod is a new
+      # genesis. Containers restarting inside the pod keep the data (and the chain).
+      initContainers:
+        - name: genesis
+          image: {{ $gen }}
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          command: ["/bin/bash", "/scripts/eth-genesis.sh"]
+          env:
+            - { name: ETH_CHAIN_ID, value: {{ .Values.chainId | int64 | quote }} }
+            - { name: SLOT_MS, value: {{ .Values.slotMs | quote }} }
+            - { name: STARTUP_MARGIN_S, value: {{ .Values.startupMarginSec | quote }} }
+            - { name: VALIDATOR_COUNT, value: {{ .Values.validatorCount | quote }} }
+            - { name: OFFLINE_VALIDATOR_COUNT, value: {{ .Values.offlineValidatorCount | quote }} }
+            - { name: MNEMONIC, value: {{ .Values.mnemonic | quote }} }
+            - { name: PREMINE, value: {{ join " " .Values.premine | quote }} }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: scripts, mountPath: /scripts }
+        - name: geth-init
+          image: {{ $geth }}
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args: ["[ -d /data/geth/geth/chaindata ] || geth init --datadir /data/geth /data/metadata/genesis.json"]
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      containers:
+        - name: geth
+          image: {{ $geth }}
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          args:
+            - --datadir=/data/geth
+            - --networkid={{ .Values.chainId | int64 }}
+            - --syncmode=full
+            - --nodiscover
+            - --maxpeers=0
+            - --http
+            - --http.addr=0.0.0.0
+            - --http.vhosts=*
+            - --http.api=eth,net,web3,debug
+            - --authrpc.addr=127.0.0.1
+            - --authrpc.vhosts=*
+            - --authrpc.jwtsecret=/data/jwt/jwtsecret
+          ports:
+            - { name: el-rpc, containerPort: {{ .Values.service.elRpcPort }}, protocol: TCP }
+          resources:
+            {{- toYaml .Values.resources.geth | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+        # nimbus, not Lighthouse: Lighthouse v8.3.2 runs Gloas but its light-client server stops at the last
+        # Fulu block (no Gloas updates, finality_update 404), and the relay and the verifier read only Gloas
+        # light-client data. One process: beacon node + the validators in-process.
+        - name: beacon
+          image: {{ $nimbus }}
+          imagePullPolicy: {{ .Values.pullPolicy }}
+          command: ["/bin/sh", "-c"]
+          # nimbus refuses group/other-readable keystores and secrets. --sync-horizon: a node whose head falls
+          # this many slots behind the clock stops its duties to sync from peers; a lone devnet node has none,
+          # so after any host or Docker pause it would halt for good. A huge horizon lets it resume on its own head.
+          # --light-client-data-import-mode=on-demand: the default (only-new) builds each period's best update as
+          # the chain goes, so a relay catching up over several periods gets a short range; on-demand computes
+          # the historic ones when asked. The relay's own devnet runs it for the same reason (clpr-evm-endpoint
+          # EthereumPosDevnet).
+          args:
+            - >-
+              chmod -R go-rwx /data/vc &&
+              exec /home/user/nimbus-eth2/build/nimbus_beacon_node
+              --network=/data/metadata
+              --data-dir=/data/bn
+              --el=http://127.0.0.1:8551
+              --jwt-secret=/data/jwt/jwtsecret
+              --rest=true
+              --rest-address=0.0.0.0
+              --rest-port={{ .Values.service.beaconPort }}
+              --light-client-data-serve=true
+              --light-client-data-import-mode=on-demand
+              --validators-dir=/data/vc/validators
+              --secrets-dir=/data/vc/secrets
+              --suggested-fee-recipient={{ .Values.feeRecipient }}
+              --doppelganger-detection=false
+              --subscribe-all-subnets=true
+              --nat=none
+              --sync-horizon=1000000
+          ports:
+            - { name: beacon, containerPort: {{ .Values.service.beaconPort }}, protocol: TCP }
+          resources:
+            {{- toYaml .Values.resources.beacon | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: {{ .Release.Name }}-scripts
+            defaultMode: 0755

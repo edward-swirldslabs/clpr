@@ -1,0 +1,14 @@
+# Root-level ignores. Each component keeps its own .gitignore for its build outputs.
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Environment files with local settings or keys
+.env
+.env.local
+
+# Root-level tool output
+node_modules/

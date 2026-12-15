@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: Apache-2.0
+name: "Contracts 603: [FLOW] Cross Verifier"
+
+# Cross-verifier E2E: Besu QBFT (chain A) ↔ Hiero EVM via Solo JSON-RPC relay (chain B).
+# Deploys QbftHeaderModeVerifier on the Hiero side and HieroVerifier on Besu; ferries proofs in
+# both directions (QBFT state proofs A→B, Hiero StateProof B→A) through submitBundle.
+#
+# Uses EVM ClprService on both chains — not the native Hiero CLPR service or a full dual-Solo stack.
+
+on:
+  pull_request:
+    paths:
+      - "smart-contracts/**"
+      - ".github/workflows/contracts-603-flow-cross-verifier.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "smart-contracts/**"
+      - ".github/workflows/contracts-603-flow-cross-verifier.yaml"
+
+defaults:
+  run:
+    working-directory: smart-contracts
+    shell: bash
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-verifier-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  besu-hiero:
+    name: Besu Hiero Cross Verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.7.1
+
+      - name: Build contracts
+        run: forge build src --deny warnings
+
+      - name: Build test contracts
+        run: FOUNDRY_PROFILE=test forge build --deny warnings
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Install helm, kind, and kubectl
+        run: |
+          set -euo pipefail
+
+          BIN_DIR="${HOME}/.local/bin"
+          mkdir -p "${BIN_DIR}"
+          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+          export PATH="${BIN_DIR}:${PATH}"
+
+          if ! command -v helm >/dev/null 2>&1; then
+            echo "Installing helm..."
+            curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+          fi
+
+          KIND_VERSION="${KIND_VERSION:-v0.27.0}"
+          if ! command -v kind >/dev/null 2>&1; then
+            echo "Installing kind ${KIND_VERSION}..."
+            curl -fsSL -o "${BIN_DIR}/kind" \
+              "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+            chmod +x "${BIN_DIR}/kind"
+          fi
+
+          if ! command -v kubectl >/dev/null 2>&1; then
+            echo "Installing kubectl..."
+            KUBECTL_VERSION="$(curl -fsSL https://dl.k8s.io/release/stable.txt)"
+            curl -fsSL -o "${BIN_DIR}/kubectl" \
+              "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+            chmod +x "${BIN_DIR}/kubectl"
+          fi
+
+          helm version --short
+          kind version
+          kubectl version --client=true
+
+      - name: Prewarm Besu image
+        run: docker compose -f test/e2e/backend/docker-compose.yml pull besu-a
+
+      - name: Start Besu + Hiero (Solo) infrastructure
+        run: npm run e2e:up:besu:solo
+
+      - name: Run Besu ↔ Hiero cross-verifier test
+        run: npm run test:e2e:besu:solo
+        env:
+          CI: "true"
+
+      - name: Collect Solo mirror diagnostics
+        if: failure()
+        run: npm run e2e:solo:diagnostics -- besu:solo
+        env:
+          CLPR_BACKEND: besu:solo
+          CLPR_DIAGNOSTICS_DIR: ${{ runner.temp }}/solo-diagnostics
+
+      - name: Upload Solo mirror diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: solo-mirror-diagnostics
+          path: ${{ runner.temp }}/solo-diagnostics/
+          if-no-files-found: ignore
+
+      - name: Tear down infrastructure
+        if: always()
+        run: npm run e2e:down:besu:solo
+
+      - name: Upload JUnit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-besu-hiero-cross-verifier
+          path: smart-contracts/junit.xml
+          if-no-files-found: ignore

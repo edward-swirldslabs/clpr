@@ -1,0 +1,4 @@
+{
+  "$comment": "Copy to shared/e2e-refs.local.json (gitignored) to override sibling-repo refs locally. Set only the repos you want; the rest fall back to shared/e2e-refs.json. A branch tracks its latest tip; a tag or a full 40-hex SHA pins exactly; \"SKIP\" leaves the working tree as-is (or set SKIP_CHECKOUTS=1 to skip all). A \"$repositories\" object builds a repo from another GitHub repository for your runs, e.g. {\"hiero-consensus-node\": \"my-org/hiero-consensus-node\"} for a fork. smart-contracts/ and endpoint/ are directories of this mono-repo and always build from the working tree.",
+  "hiero-consensus-node": "my-feature-branch"
+}

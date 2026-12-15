@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Reference values for local kind development.
+# kind-setup.sh passes all required values via --set flags; this file documents
+# the available options and can be used for manual Helm invocations.
+
+image:
+  registry: ""           # empty = use local image (no registry prefix)
+  repository: clpr-evm-endpoint
+  tag: dev
+  pullPolicy: Never      # Never pull — use the image loaded via `kind load`
+
+# ── Metrics & observability ────────────────────────────────────────────────────
+metrics:
+  enabled: true
+  port: 9547
+
+  # Prometheus Operator ServiceMonitor — requires kube-prometheus-stack.
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    scrapeTimeout: 10s
+
+# ── gRPC ───────────────────────────────────────────────────────────────────────
+grpc:
+  port: 9545
+  service:
+    type: ClusterIP
+
+# ── Local networks ─────────────────────────────────────────────────────────────
+# Anvil runs as a ClusterIP Service inside kind; kind-setup.sh sets
+# localNetworks[0].evm.jsonRpcUrl to http://anvil:8545 via --set.
+localNetworks:
+  - id: local
+    # Anvil is not a QBFT chain and the dev stack deploys a mock verifier, so the relay builds
+    # no-crypto Stub bundles here rather than real QBFT proofs.
+    proofType: Stub
+    evm:
+      jsonRpcUrl: "http://anvil:8545"
+      chainId: 1337
+      maxGasPriceCap: "20000000000"
+      gasPriorityFee: "1000000000"
+      gasBufferMultiplier: "1.2"
+
+# ── Peer proof types ───────────────────────────────────────────────────────────
+# The mock verifiers report the peer chain as eip155:1, which would already fall back to this network's
+# own proof type (Stub). Say so explicitly, and cover the Anvil chain id, so a peer id that the built-in
+# defaults map to QBFT (eip155:1337 and the Besu devnet ids) can never be decoded as a QBFT bundle here.
+peerProofTypes:
+  "eip155:1": Stub
+  "eip155:1337": Stub
+
+# ── Channels ────────────────────────────────────────────────────────────────
+# serviceAddress must be set to the deployed ClprService contract address.
+channels: []
+
+# ── Signing key ────────────────────────────────────────────────────────────────
+# kind-setup.sh creates the secret and references it via signing.existingSecret.
+signing:
+  existingSecret: ""
+
+# ── Resources (minimal for local kind) ─────────────────────────────────────────
+resources:
+  requests:
+    cpu: "100m"
+    memory: "256Mi"
+  limits:
+    cpu: "1"
+    memory: "512Mi"
+
+javaOpts: "-Xms64m -Xmx256m"

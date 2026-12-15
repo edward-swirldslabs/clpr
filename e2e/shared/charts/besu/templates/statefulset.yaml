@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app: {{ .Release.Name }}-besu
+spec:
+  serviceName: {{ .Release.Name }}-headless
+  replicas: {{ .Values.replicaCount }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-besu
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-besu
+    spec:
+      initContainers:
+        - name: init-besu
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              ORDINAL=$(echo $HOSTNAME | rev | cut -d- -f1 | rev)
+              cp /secrets/validator${ORDINAL}.key /data/key
+              cp /config/static-nodes.json /data/static-nodes.json
+              # Wait until every static node resolves, so Besu never parses an
+              # unresolvable host (see service-headless.yaml). 90 x 2s, then fail
+              # so the kubelet retries.
+              for PEER in $(grep -o '@[^:]*' /config/static-nodes.json | cut -c2-); do
+                N=0
+                until nslookup "$PEER" >/dev/null 2>&1; do
+                  N=$((N + 1))
+                  [ "$N" -ge 90 ] && echo "$PEER did not resolve" && exit 1
+                  sleep 2
+                done
+              done
+          env:
+            - name: HOSTNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: validator-keys
+              mountPath: /secrets
+            - name: data
+              mountPath: /data
+      containers:
+        - name: besu
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: BESU_OPTS
+              value: {{ .Values.javaOpts | quote }}
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          args:
+            - --genesis-file=/config/genesis.json
+            - --data-path=/data
+            # FOREST matches the configuration verified to work with
+            # clpr-smart-contracts (osaka EVM); BONSAI silently disabled some
+            # post-Shanghai functionality in our prior runs.
+            - --data-storage-format=FOREST
+            - --node-private-key-file=/data/key
+            - --static-nodes-file=/data/static-nodes.json
+            - --rpc-http-enabled
+            - --rpc-http-host=0.0.0.0
+            - --rpc-http-port={{ .Values.service.jsonRpcPort }}
+            - --rpc-http-cors-origins=*
+            # QBFT: the rotation cases vote validators in and out on each validator pod.
+            - --rpc-http-api=ETH,NET,WEB3,TXPOOL,DEBUG,QBFT
+            - --rpc-ws-enabled
+            - --rpc-ws-host=0.0.0.0
+            - --rpc-ws-port={{ .Values.service.wsPort }}
+            - --host-allowlist=*
+            - --min-gas-price=0
+            - --discovery-enabled=false
+            - --Xdns-enabled=true
+            - --Xdns-update-enabled=true
+            - --p2p-host=$(POD_IP)
+            - --p2p-interface=0.0.0.0
+          ports:
+            - name: json-rpc
+              containerPort: {{ .Values.service.jsonRpcPort }}
+              protocol: TCP
+            - name: ws
+              containerPort: {{ .Values.service.wsPort }}
+              protocol: TCP
+            - name: p2p-tcp
+              containerPort: {{ .Values.service.p2pPort }}
+              protocol: TCP
+            - name: p2p-udp
+              containerPort: {{ .Values.service.p2pPort }}
+              protocol: UDP
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /liveness
+              port: json-rpc
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Release.Name }}-config
+        - name: validator-keys
+          secret:
+            secretName: {{ .Release.Name }}-validator-keys
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: {{ .Values.storage.size }}

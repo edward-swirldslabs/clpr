@@ -1,0 +1,54 @@
+# The single source of the image pins: create-network-eth-single-node.sh loads into kind whatever
+# `helm template` renders from here.
+images:
+  genesisGenerator:
+    repository: ethpandaops/ethereum-genesis-generator
+    tag: "6.2.7"
+  geth:
+    repository: ethereum/client-go
+    tag: "v1.17.10"
+  # The minimal preset is compiled in: a minimal build is required. Pinned for reproducibility; the relay's
+  # own devnet (clpr-evm-endpoint) follows the floating unstable-minimal tag, with geth v1.17.9.
+  nimbus:
+    repository: ethpandaops/nimbus-eth2
+    tag: "unstable-minimal-5babd69"
+pullPolicy: IfNotPresent
+
+# Sepolia's execution chain id. The generator is run with a neutral id and this one is patched in
+# afterwards: the generator treats 11155111 as "shadowfork the real Sepolia".
+chainId: 11155111
+
+# Slot length. On the minimal preset (8-slot epochs, 64-slot sync-committee periods) 2 s gives 16 s epochs,
+# finality ~30-45 s after a block, and a committee rotation every ~2.1 min, which keeps the cases that wait
+# out a rotation short. The relay's own devnet runs 2 s slots too (clpr-evm-endpoint, eth-pos-devnet).
+slotMs: 2000
+# Seconds from the genesis init container computing the genesis time to genesis (slot 0): room for the
+# keystores, geth init and the clients' start.
+startupMarginSec: 60
+
+validatorCount: 64
+# covers the scenario with "a committee with below-100% participation"
+offlineValidatorCount: 8
+# Test-only mnemonic for the validator keys (the generator's default).
+mnemonic: "sleep moment list remain like wall lake industry canvas wonder ecology elite duck salad naive syrup frame brass utility club odor country obey pudding"
+# Execution addresses funded in genesis (1,000,000,000 ETH each); set by the create script.
+premine: []
+feeRecipient: "0x8943545177806ED17B9F23F0a21ee5948eCaa776"
+
+service:
+  type: ClusterIP
+  elRpcPort: 8545
+  beaconPort: 5052
+
+# Requests are kept small so eth1 schedules next to a full CLPR environment on one 6-CPU kind node.
+# The limits cap bursts.
+resources:
+  geth:
+    requests: { cpu: 50m, memory: 512Mi }
+    limits: { cpu: "2", memory: 4Gi }
+  beacon:
+    requests: { cpu: 150m, memory: 1Gi }
+    limits: { cpu: "4", memory: 4Gi }
+
+# The genesis init container's script, injected with --set-file from shared/scripts/networks/eth-genesis.sh.
+genesisScript: ""
