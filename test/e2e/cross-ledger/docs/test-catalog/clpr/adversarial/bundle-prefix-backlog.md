@@ -24,7 +24,7 @@ The case runs between two ledgers whose CLPR service is the Solidity `ClprServic
 Related cases:
 - A short outage with a backlog smaller than one bundle is in [`relay-outage.md`](relay-outage.md).
 
-Out of scope: how a relay picks the prefix and builds its proof, which `endpoint/`'s tests cover; and how a destination verifies a partial bundle and advances its cursor, which `smart-contracts/`' Foundry tests cover in process. The case here asserts the end-to-end drain between two live ledgers.
+Out of scope: how a relay picks the prefix and builds its proof, which `core/endpoint/`'s tests cover; and how a destination verifies a partial bundle and advances its cursor, which `ledgers/evm/`' Foundry tests cover in process. The case here asserts the end-to-end drain between two live ledgers.
 
 ## Design
 

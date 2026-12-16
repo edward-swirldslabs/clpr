@@ -18,7 +18,7 @@ The `QC` cases cover what a QBFT source in contract mode does that header mode c
 
 The rotations themselves (one member at a time, catch-ups past the hop cap, a channel opened behind, an undone change) are the `VR` cases, which bind contract mode too (`clpr/verifier/signer-rotation.md`).
 
-Out of scope: the verifier's rules with crafted proofs (a proof of another contract or slot, a changed validator code hash, a duplicate or zero member, an oversized set), which `smart-contracts/`' verifier tests cover; a config proof built at a change block, which the harness never builds and no relay sends; a chain that moves between header and contract mode, which no channel supports.
+Out of scope: the verifier's rules with crafted proofs (a proof of another contract or slot, a changed validator code hash, a duplicate or zero member, an oversized set), which `ledgers/evm/`' verifier tests cover; a config proof built at a change block, which the harness never builds and no relay sends; a chain that moves between header and contract mode, which no channel supports.
 
 ## Design
 

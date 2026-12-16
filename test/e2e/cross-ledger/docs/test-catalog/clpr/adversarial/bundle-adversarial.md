@@ -23,7 +23,7 @@ The cases run between two ledgers whose CLPR service is the Solidity `ClprServic
 
 A relay that stops and resumes is in [`relay-outage.md`](relay-outage.md). A backlog larger than one bundle is in [`bundle-prefix-backlog.md`](bundle-prefix-backlog.md).
 
-Out of scope: the proof formats and the verifiers' decoding, which `smart-contracts/`' Foundry tests cover in process, error by error; and how a relay builds and submits bundles, which `endpoint/`'s tests cover. The cases here take a proof the relay really submitted on a live chain and check what the deployed service does with it, altered or not.
+Out of scope: the proof formats and the verifiers' decoding, which `ledgers/evm/`' Foundry tests cover in process, error by error; and how a relay builds and submits bundles, which `core/endpoint/`'s tests cover. The cases here take a proof the relay really submitted on a live chain and check what the deployed service does with it, altered or not.
 
 ## Design
 

@@ -18,7 +18,7 @@ The `CE` cases check what the Solidity `ClprService` does with the money behind 
 
 The other failure replies, for an unknown connector and an application that reverts, are in [`failure-cases.md`](failure-cases.md).
 
-Out of scope: the arithmetic of charging, slashing and banning in every configuration, which `smart-contracts/`' Foundry tests cover in process. The cases here check the same rules on deployed services, with the charge, the slash and the reply carried between two ledgers by real relays.
+Out of scope: the arithmetic of charging, slashing and banning in every configuration, which `ledgers/evm/`' Foundry tests cover in process. The cases here check the same rules on deployed services, with the charge, the slash and the reply carried between two ledgers by real relays.
 
 ## Design
 

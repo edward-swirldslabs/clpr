@@ -18,7 +18,7 @@ The `VR` cases change the set that signs a source's proofs (today: the validator
 
 What only a contract-mode source does (one write replacing most of the set, storage moving beside the set, bundles that prove only the validator contract's account) is the `QC` cases' (`clpr/verifier/qbft-contract-mode.md`).
 
-Out of scope: the seal, quorum and one-change rules themselves, which `smart-contracts/`' verifier tests cover with crafted headers; the relay's choice of hop headers, which `endpoint/`'s tests cover; and a destination that verifies the source any other way.
+Out of scope: the seal, quorum and one-change rules themselves, which `ledgers/evm/`' verifier tests cover with crafted headers; the relay's choice of hop headers, which `core/endpoint/`'s tests cover; and a destination that verifies the source any other way.
 
 ## Design
 

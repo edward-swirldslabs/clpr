@@ -19,7 +19,7 @@ One CLPR service hosts many connections at once, and its relays must keep them a
 
 A single round trip is in [`pingpong.md`](pingpong.md).
 
-Out of scope: how the relay routes bundles by connection ID, which `endpoint/`'s tests cover against a stub peer; and the per-connection queues inside `ClprService`, which `smart-contracts/`' Foundry tests cover in process. The case here asserts that two real connections don't leak into each other across two ledgers and their relays.
+Out of scope: how the relay routes bundles by connection ID, which `core/endpoint/`'s tests cover against a stub peer; and the per-connection queues inside `ClprService`, which `ledgers/evm/`' Foundry tests cover in process. The case here asserts that two real connections don't leak into each other across two ledgers and their relays.
 
 ## Design
 

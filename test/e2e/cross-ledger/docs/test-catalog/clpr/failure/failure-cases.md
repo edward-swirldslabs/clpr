@@ -18,7 +18,7 @@ The `FC` cases check what CLPR does with a message it can't deliver as asked. Th
 
 Closing a channel, and what the service does with traffic after a close, is specified in [`../transport/channel-close.md`](../transport/channel-close.md) and [`../transport/lifecycle.md`](../transport/lifecycle.md). The one-way messaging application that `FC5` attacks is specified in [`../apps/one-way-messaging.md`](../apps/one-way-messaging.md).
 
-Out of scope: the service's connector accounting, execution charging, slashing and reply construction, which `smart-contracts/`' Foundry tests and `hiero-consensus-node`'s own tests cover in process; and the relay's carrying of replies, which `endpoint/`'s tests cover. The cases here assert the outcome the source actually sees across two ledgers.
+Out of scope: the service's connector accounting, execution charging, slashing and reply construction, which `ledgers/evm/`' Foundry tests and `hiero-consensus-node`'s own tests cover in process; and the relay's carrying of replies, which `core/endpoint/`'s tests cover. The cases here assert the outcome the source actually sees across two ledgers.
 
 ## Design
 

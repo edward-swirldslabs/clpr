@@ -16,7 +16,7 @@ defaults:
 
 An Ethereum endpoint's state reaches its peer through a light-client proof: a beacon header signed by the chain's sync committee, a finality branch to a finalized header, and Merkle proofs down to the CLPR service's storage. The peer's verifier trusts the committees of two consecutive sync-committee periods, which it holds as the channel's trust anchor, and a bundle signed by a later committee carries the rotations that prove each committee after them. This area covers what the [ping-pong round trips](../transport/pingpong.md) leave to chance: a delivery after the committee window has moved on, a catch-up across several periods after the channel's relays were down, and a delivery whose signature lacks some of the committee.
 
-Out of scope: the light-client proof's encoding and each check of the verifiers, which `endpoint/`'s, `smart-contracts/`' and the Hiero verifier's own tests cover, and the Ethereum hard forks that change the signing domain or the proof's generalized indices.
+Out of scope: the light-client proof's encoding and each check of the verifiers, which `core/endpoint/`'s, `ledgers/evm/`' and the Hiero verifier's own tests cover, and the Ethereum hard forks that change the signing domain or the proof's generalized indices.
 
 ## Design
 

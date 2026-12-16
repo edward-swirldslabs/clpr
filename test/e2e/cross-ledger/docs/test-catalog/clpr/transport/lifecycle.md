@@ -21,7 +21,7 @@ The `LC` cases close a connection between two EVM ledgers from one side, with a 
 
 Closing a channel between an EVM ledger and Hiero is in [`channel-close.md`](channel-close.md). Those cases close from either side, one of them with traffic in flight each way. The two areas stay separate cases: they run on different pairs, with different stimuli and assertions.
 
-Out of scope: the status state machine and its per-status rules inside `ClprService`, which `smart-contracts/`' Foundry tests cover in process; and the relay's handling of a closing connection against a stub peer, which `endpoint/`'s tests cover. The cases here assert the two-ledger, two-relay consequence.
+Out of scope: the status state machine and its per-status rules inside `ClprService`, which `ledgers/evm/`' Foundry tests cover in process; and the relay's handling of a closing connection against a stub peer, which `core/endpoint/`'s tests cover. The cases here assert the two-ledger, two-relay consequence.
 
 ## Design
 

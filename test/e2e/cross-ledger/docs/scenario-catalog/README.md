@@ -75,7 +75,7 @@ The checklist for bringing a chain into the catalog: what to author, in order, a
 | --- | --- | --- |
 | Another copy of an existing type | `besu2`, a second Besu | 2 and 8; check 5–7 and 9 |
 | A new EVM chain with an existing proof type | another QBFT chain | all nine; step 1 for its `vm` only |
-| A new proof type | a chain with its own finality certificates | all nine. Its relay package (`endpoint/`) and its verifiers (`smart-contracts/`, and hiero-consensus-node for Hiero) come first. |
+| A new proof type | a chain with its own finality certificates | all nine. Its relay package (`core/endpoint/`) and its verifiers (`ledgers/evm/`, and hiero-consensus-node for Hiero) come first. |
 | A non-EVM chain | a chain reached over its own native API | all nine, plus a chain client for its interface and a handle implementation (step 5), and a wiring family for its CLPR service (step 4): no `rpc` and no `signerKeyEnv`, `vm: null`. It can join stage by stage: an entry with `role: []` and steps 2, 3 and 6–9 is stage 1 only, its page saying what each later stage needs |
 
 The networks the default presets use are the primary, and they stay fixed: a new network runs in shards of its own, so it never lengthens the primary job.

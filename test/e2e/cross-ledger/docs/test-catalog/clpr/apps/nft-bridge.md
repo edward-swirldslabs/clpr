@@ -21,7 +21,7 @@ The NFT bridge is the documented CLPR use case of moving an ERC-721 token betwee
 
 This area covers the lock and mint, the refusal of an unregistered collection, and the release of an escrowed NFT by a message from the peer.
 
-Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `smart-contracts/`, `endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos'. That includes the wrapped side of the way back: the demo has no destination contract that burns a wrapped NFT and sends the unlock message.
+Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `ledgers/evm/`, `core/endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos'. That includes the wrapped side of the way back: the demo has no destination contract that burns a wrapped NFT and sends the unlock message.
 
 ## Design
 

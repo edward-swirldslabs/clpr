@@ -23,7 +23,7 @@ The cases run between two ledgers whose CLPR service is the Solidity `ClprServic
 
 Hostile bundle submissions are in [`bundle-adversarial.md`](bundle-adversarial.md). A backlog larger than one bundle, built the same way, is in [`bundle-prefix-backlog.md`](bundle-prefix-backlog.md).
 
-Out of scope: how a relay rebuilds its view of a channel after a restart and decides what to resubmit, which `endpoint/`'s tests cover; and the queue and quota arithmetic of `sendMessage`, which `smart-contracts/`' Foundry tests cover in process. The cases here assert what both ledgers show across a real outage.
+Out of scope: how a relay rebuilds its view of a channel after a restart and decides what to resubmit, which `core/endpoint/`'s tests cover; and the queue and quota arithmetic of `sendMessage`, which `ledgers/evm/`' Foundry tests cover in process. The cases here assert what both ledgers show across a real outage.
 
 ## Design
 

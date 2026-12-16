@@ -22,7 +22,7 @@ Cross-chain governance is the documented CLPR use case of deciding on one ledger
 
 This area covers a proposal that passes and executes exactly once, the proposer's vote and quorum guards, and a proposal whose call fails on the peer.
 
-Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `smart-contracts/`, `endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos', including who may propose and how votes are weighed beyond one per account.
+Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `ledgers/evm/`, `core/endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos', including who may propose and how votes are weighed beyond one per account.
 
 ## Design
 

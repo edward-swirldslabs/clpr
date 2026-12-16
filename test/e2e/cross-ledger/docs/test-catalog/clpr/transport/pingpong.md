@@ -18,7 +18,7 @@ A ping-pong is the base CLPR round trip. An application on the source sends a me
 
 A message whose reply is never read is one-way messaging, in [`../apps/one-way-messaging.md`](../apps/one-way-messaging.md). Round trips on two channels of one service at once are in [`parallel.md`](parallel.md), and a round trip that carries a manifest update is in [`endpoint-manifest.md`](endpoint-manifest.md).
 
-Out of scope: building and proving bundles, which `endpoint/`'s tests cover; the EVM `ClprService`'s queueing, dispatch and reply handling, which `smart-contracts/`' Foundry tests cover in process; and Hiero's native CLPR service, which `hiero-consensus-node`'s tests cover. The cases here assert the end-to-end consequence across two real ledgers and their relays.
+Out of scope: building and proving bundles, which `core/endpoint/`'s tests cover; the EVM `ClprService`'s queueing, dispatch and reply handling, which `ledgers/evm/`' Foundry tests cover in process; and Hiero's native CLPR service, which `hiero-consensus-node`'s tests cover. The cases here assert the end-to-end consequence across two real ledgers and their relays.
 
 ## Design
 

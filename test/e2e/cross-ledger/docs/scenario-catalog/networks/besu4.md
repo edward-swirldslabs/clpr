@@ -2,7 +2,7 @@
 
 ## Why it is in the catalog
 
-`besu3` keeps its validator set in its headers. `besu4` runs QBFT's contract validator selection: the set is the `address[]` of a validator contract, which Besu reads every block, and a peer proves it from that contract's storage. The relay (`endpoint/`), the Solidity verifier (`QbftContractModeVerifier`, `smart-contracts/`) and Hiero (`hiero-consensus-node`) each implement contract mode; this network exercises it on a real contract-mode chain.
+`besu3` keeps its validator set in its headers. `besu4` runs QBFT's contract validator selection: the set is the `address[]` of a validator contract, which Besu reads every block, and a peer proves it from that contract's storage. The relay (`core/endpoint/`), the Solidity verifier (`QbftContractModeVerifier`, `ledgers/evm/`) and Hiero (`hiero-consensus-node`) each implement contract mode; this network exercises it on a real contract-mode chain.
 
 It declares `signers: rotatable/qbft-contract`, so the signer-rotation cases ([`clpr/verifier/signer-rotation.md`](../../test-catalog/clpr/verifier/signer-rotation.md)) rotate its set by rewriting the array, and the contract-mode cases ([`clpr/verifier/qbft-contract-mode.md`](../../test-catalog/clpr/verifier/qbft-contract-mode.md)) make the writes only a validator contract allows: most of the set replaced in one write, and storage moved beside the set. The opt-in presets `clpr-qbft-contract` and `clpr-qbft-contract-hiero` pair it with `besu1` and `hiero1` and run `pingpong`, `signer-rotation` and `qbft-contract-mode`.
 

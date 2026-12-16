@@ -22,7 +22,7 @@ Three documented CLPR use cases move a fungible token between ledgers, each with
 
 A destination revert reaches the source as an `APPLICATION_ERROR` reply. The transfers run between two endpoints, on the pair's main channel.
 
-Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `smart-contracts/`, `endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos', including what a source bridge does after an application error: the demos only record the reply, so a refused transfer's tokens stay escrowed or burned on the source.
+Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `ledgers/evm/`, `core/endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos', including what a source bridge does after an application error: the demos only record the reply, so a refused transfer's tokens stay escrowed or burned on the source.
 
 ## Design
 

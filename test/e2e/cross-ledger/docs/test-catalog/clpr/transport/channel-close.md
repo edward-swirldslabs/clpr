@@ -19,7 +19,7 @@ The `CC` cases close a channel between an EVM ledger and Hiero and follow its st
 
 The cases close from each side: from Hiero with the channel idle (`CC1`), and from the EVM ledger with a message in flight each way (`CC2`). `CC3` checks each closed channel. Closing a connection between two EVM ledgers is in [`lifecycle.md`](lifecycle.md). Those cases close from one side with one message queued one way. The two areas stay separate cases: they run on different pairs, with different stimuli and assertions.
 
-Out of scope: the status state machine inside each implementation, which `smart-contracts/`' Foundry tests and `hiero-consensus-node`'s tests cover; the relay's handling of a closing channel, which `endpoint/`'s tests cover; and PAUSED, which both ledgers enter only when a proven bundle breaks response ordering, something no public call can cause.
+Out of scope: the status state machine inside each implementation, which `ledgers/evm/`' Foundry tests and `hiero-consensus-node`'s tests cover; the relay's handling of a closing channel, which `core/endpoint/`'s tests cover; and PAUSED, which both ledgers enter only when a proven bundle breaks response ordering, something no public call can cause.
 
 ## Design
 

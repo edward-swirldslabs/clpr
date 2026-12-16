@@ -20,7 +20,7 @@ The `EM` cases check that path end to end, in both directions: an owner's on-cha
 
 The manifests and cached copies that setup leaves on Besu ↔ Hiero are read back in [`read-apis.md`](read-apis.md).
 
-Out of scope: the manifest's admission rules, bonds and versioning inside `ClprService` and inside Hiero's native service, which `smart-contracts/`' Foundry tests and `hiero-consensus-node`'s tests cover in process; and the relay's choice of when to attach a manifest proof, which `endpoint/`'s tests cover.
+Out of scope: the manifest's admission rules, bonds and versioning inside `ClprService` and inside Hiero's native service, which `ledgers/evm/`' Foundry tests and `hiero-consensus-node`'s tests cover in process; and the relay's choice of when to attach a manifest proof, which `core/endpoint/`'s tests cover.
 
 ## Design
 

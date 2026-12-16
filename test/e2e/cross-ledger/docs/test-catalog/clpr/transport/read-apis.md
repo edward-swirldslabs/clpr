@@ -14,7 +14,7 @@ A CLPR service exposes what setup configured through its read APIs: its own ledg
 
 Hiero exposes CLPR state only through its `getLedgerConfiguration` and `getEndpointManifest` queries. Hiero's channels, its connectors and its copy of the EVM ledger's configuration have no query, so the cases that read them read the EVM side only.
 
-Out of scope: how each value is computed and stored inside `ClprService`, which `smart-contracts/`' Foundry tests cover in process, and inside Hiero's native service, which `hiero-consensus-node`'s tests cover. A manifest change reaching a peer is in [`endpoint-manifest.md`](endpoint-manifest.md).
+Out of scope: how each value is computed and stored inside `ClprService`, which `ledgers/evm/`' Foundry tests cover in process, and inside Hiero's native service, which `hiero-consensus-node`'s tests cover. A manifest change reaching a peer is in [`endpoint-manifest.md`](endpoint-manifest.md).
 
 ## Design
 

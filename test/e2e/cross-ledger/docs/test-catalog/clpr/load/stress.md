@@ -22,7 +22,7 @@ The `ST` cases keep a channel busy for minutes and check that it keeps up. `ST1`
 
 A backlog larger than a whole bundle, built on purpose, is [`../adversarial/bundle-prefix-backlog.md`](../adversarial/bundle-prefix-backlog.md) (`BP1`).
 
-Out of scope: the relay's throughput limits and batching policy, which `endpoint/`'s own load tests would cover; and gas and fee accounting per message, which `smart-contracts/`' Foundry tests cover in process. The cases here only check that a busy channel delivers and answers what it accepts.
+Out of scope: the relay's throughput limits and batching policy, which `core/endpoint/`'s own load tests would cover; and gas and fee accounting per message, which `ledgers/evm/`' Foundry tests cover in process. The cases here only check that a busy channel delivers and answers what it accepts.
 
 ## Design
 

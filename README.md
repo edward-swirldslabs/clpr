@@ -16,7 +16,7 @@ The protocol itself is specified in [clpr-spec](https://github.com/LFDT-CLPR/clp
 | [`test/e2e/cross-ledger/`](test/e2e/cross-ledger/) | End-to-end tests that run Besu, Ethereum and Hiero networks in a local kind cluster, wire endpoints between them, and run the CLPR test applications | npm, bash |
 | [`test/e2e/endpoint/`](test/e2e/endpoint/) | The endpoint's integration and black-box E2E suites and their test harness, built from `core/endpoint/` | Gradle |
 
-Each directory keeps the README and build files it had as a separate repository. The CI workflows for all three are in [`.github/workflows/`](.github/workflows/), prefixed `contracts-`, `endpoint-` and `e2e-`, and run only when files in their directories change.
+`core/` holds what every ledger shares, and `ledgers/` holds what each ledger type needs: see [`ledgers/README.md`](ledgers/README.md). The CI workflows are in [`.github/workflows/`](.github/workflows/), prefixed `contracts-`, `endpoint-` and `e2e-`, and run only when files in their directories change.
 
 ## Getting started
 

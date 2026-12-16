@@ -18,7 +18,7 @@ One-way messaging is the documented CLPR use case in which an application sends 
 
 This area covers what the receiver stores, in both directions between two endpoints, on the pair's main channel. It also covers the reply being acknowledged at the source although the sender can't receive it, and the receiver's own guards and views. The receiver's forged-call guard (a direct `onClprMessage` from an EOA reverts and stores nothing) is `FC5`, specified in [`../failure/failure-cases.md`](../failure/failure-cases.md).
 
-Out of scope: the transport itself. Delivery, ordering, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md), and to the own tests of `smart-contracts/`, `endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos'.
+Out of scope: the transport itself. Delivery, ordering, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md), and to the own tests of `ledgers/evm/`, `core/endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos'.
 
 ## Design
 

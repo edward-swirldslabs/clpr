@@ -18,7 +18,7 @@ The oracle relay is the documented CLPR use case of publishing a price from one 
 
 This area covers the first price and the source's SUCCESS reply in both directions between two endpoints, on the pair's main channel, a later price replacing it, a stale price refused with the stored price kept, and the receiver's `StalePrice` guard itself.
 
-Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `smart-contracts/`, `endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos'.
+Out of scope: the transport itself. Delivery, replies, bundles and proofs belong to the transport areas, such as [`../transport/pingpong.md`](../transport/pingpong.md) and [`../failure/failure-cases.md`](../failure/failure-cases.md), and to the own tests of `ledgers/evm/`, `core/endpoint/` and the hiero-consensus-node repository. The demo applications' own logic is the demos'.
 
 ## Design
 

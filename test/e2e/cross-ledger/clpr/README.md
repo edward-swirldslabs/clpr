@@ -1,7 +1,7 @@
 # CLPR E2E
 
 CLPR (Cross-Ledger Protocol) end-to-end tests: Besu QBFT + Hiero (via Solo) +
-Ethereum proof of stake, bridged by relays built from this repository's `endpoint/`.
+Ethereum proof of stake, bridged by relays built from this repository's `core/endpoint/`.
 
 ## Commands
 
