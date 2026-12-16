@@ -133,7 +133,7 @@ Per-module under `src/test/java`. Run all: `./gradlew test`. Notable suites:
 
 ### Integration tests
 
-In `clpr-relay-integration-tests/`. Run with `./gradlew :clpr-relay-integration-tests:test`.
+In `test/e2e/endpoint/clpr-relay-integration-tests/`. Run with `./gradlew :clpr-relay-integration-tests:test`.
 
 Layout:
 - `IntegrationTestBase` — common fixtures.

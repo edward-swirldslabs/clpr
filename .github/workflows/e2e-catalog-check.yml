@@ -18,16 +18,16 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "e2e/catalog/**"
-      - "e2e/docs/test-catalog/**"
-      - "e2e/**/test/**"
-      - "e2e/clpr/scenarios.ts"
+      - "test/e2e/cross-ledger/catalog/**"
+      - "test/e2e/cross-ledger/docs/test-catalog/**"
+      - "test/e2e/cross-ledger/**/test/**"
+      - "test/e2e/cross-ledger/clpr/scenarios.ts"
       # What a pair wires decides a plan's instances, so a wiring change can change a plan.
-      - "e2e/clpr/lib/wiring/**"
-      - "e2e/shared/lib/catalog/**"
-      - "e2e/shared/lib/scenarios/**"
-      - "e2e/shared/scripts/catalog/**"
-      - "e2e/package.json"
+      - "test/e2e/cross-ledger/clpr/lib/wiring/**"
+      - "test/e2e/cross-ledger/shared/lib/catalog/**"
+      - "test/e2e/cross-ledger/shared/lib/scenarios/**"
+      - "test/e2e/cross-ledger/shared/scripts/catalog/**"
+      - "test/e2e/cross-ledger/package.json"
       - ".github/workflows/e2e-catalog-check.yml"
   workflow_dispatch:
 
@@ -38,10 +38,10 @@ concurrency:
 permissions:
   contents: read
 
-# The harness lives in the mono-repo's e2e/ directory.
+# The harness lives in the mono-repo's test/e2e/cross-ledger/ directory.
 defaults:
   run:
-    working-directory: e2e
+    working-directory: test/e2e/cross-ledger
 
 jobs:
   check:
@@ -59,7 +59,7 @@ jobs:
         with:
           node-version: 24
           cache: "npm"
-          cache-dependency-path: e2e/package-lock.json
+          cache-dependency-path: test/e2e/cross-ledger/package-lock.json
 
       - name: Install dependencies
         run: NPM_CI=1 npm ci

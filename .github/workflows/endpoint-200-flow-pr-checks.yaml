@@ -7,12 +7,14 @@ on:
     paths:
       - "core/**"
       - "ledgers/**"
+      - "test/e2e/endpoint/**"
       - ".github/workflows/endpoint-200-flow-pr-checks.yaml"
   pull_request:
     branches: [main, "release/**"]
     paths:
       - "core/**"
       - "ledgers/**"
+      - "test/e2e/endpoint/**"
       - ".github/workflows/endpoint-200-flow-pr-checks.yaml"
 
 defaults:

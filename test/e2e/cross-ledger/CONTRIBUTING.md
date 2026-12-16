@@ -5,7 +5,7 @@
 From a clone of this repository:
 
 ```bash
-cd e2e
+cd test/e2e/cross-ledger
 npm run install:safe
 ```
 

@@ -590,7 +590,7 @@ e2e_in_repo_dir() {
 # The directory external siblings are checked out in: the mono-repo's parent, so a
 # checkout sits next to the mono-repo, never inside it.
 e2e_siblings_parent_dir() {
-  (cd "${PROJECT_DIR:-$(resolve_project_dir)}/../.." && pwd)
+  (cd "${PROJECT_DIR:-$(resolve_project_dir)}/../../../.." && pwd)
 }
 
 # Working-tree directory for a repo key. Prefers the *_DIR export from
@@ -605,7 +605,7 @@ e2e_repo_dir() {
     *)                        d="" ;;
   esac
   in_repo="$(e2e_in_repo_dir "$repo")"
-  [ -n "$d" ] || [ -z "$in_repo" ] || d="$(cd "$(resolve_project_dir)/.." && pwd)/$in_repo"
+  [ -n "$d" ] || [ -z "$in_repo" ] || d="$(cd "$(resolve_project_dir)/../../.." && pwd)/$in_repo"
   [ -n "$d" ] || d="$(e2e_siblings_parent_dir)/$(e2e_repo_name "$repo")"
   echo "$d"
 }

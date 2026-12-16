@@ -15,7 +15,7 @@ DIAG="$E2E_RUN_DIR/diagnostics"
 mkdir -p "$DIAG/pods" "$DIAG/consensus" "$DIAG/solo"
 
 # Commit hashes from sibling repositories (mirrors save-logs.sh manifest).
-REPOS_ROOT="$(cd "$PROJECT_DIR/.." && pwd)"
+REPOS_ROOT="$(cd "$PROJECT_DIR/../../.." && pwd)"
 {
   for repo in hiero-consensus-node clpr-evm-endpoint clpr-smart-contracts; do
     hash="$(git -C "$REPOS_ROOT/$repo" rev-parse HEAD 2>/dev/null || echo "unavailable")"

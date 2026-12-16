@@ -6,7 +6,7 @@
  *
  * Every rule's scope is `none`: a change to this repo runs its products' plans, and adds no focus.
  *
- * Paths are relative to e2e/, the harness root. The workflows under the mono-repo's root .github/ are
+ * Paths are relative to test/e2e/cross-ledger/, the harness root. The workflows under the mono-repo's root .github/ are
  * outside it, so no rule here names them.
  */
 

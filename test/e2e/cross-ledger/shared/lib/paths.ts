@@ -37,7 +37,7 @@ export const PROJECT_DIR = findRepoRoot(path.dirname(fileURLToPath(import.meta.u
 export const SHARED_FIXTURES_DIR = path.join(PROJECT_DIR, "shared", "fixtures");
 
 /** The mono-repo this harness is a directory of (the directory above PROJECT_DIR). */
-export const MONOREPO_DIR = path.resolve(PROJECT_DIR, "..");
+export const MONOREPO_DIR = path.resolve(PROJECT_DIR, "..", "..", ".."); // the harness is test/e2e/cross-ledger/
 
 /** Siblings that are directories of the mono-repo, by repo name: the run builds them in place. */
 export const IN_REPO_SIBLINGS: Readonly<Record<string, string>> = {

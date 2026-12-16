@@ -15,7 +15,7 @@ mkdir -p "$LOGS_DIR"
 # Prefer the *_DIR env vars (set by create_work_clones during setup) so log
 # names reflect the actual work-clone commits, not the reference repos.
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-PARENT_DIR="$(cd "$PROJECT_DIR/.." && pwd)"
+PARENT_DIR="$(cd "$PROJECT_DIR/../../.." && pwd)"
 HIERO_HASH="$(git -C "${HIERO_DIR:-$PARENT_DIR/hiero-consensus-node}" rev-parse HEAD)"
 EVM_ENDPOINT_HASH="$(git -C "${CLPR_EVM_ENDPOINT_DIR:-$PARENT_DIR/clpr-evm-endpoint}" rev-parse HEAD)"
 SMART_CONTRACTS_HASH="$(git -C "${CLPR_SMART_CONTRACTS_DIR:-$PARENT_DIR/clpr-smart-contracts}" rev-parse HEAD)"

@@ -13,7 +13,7 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-MONO_ROOT="$(cd "$REPO_ROOT/.." && pwd)"  # the workflows live at the mono-repo root
+MONO_ROOT="$(cd "$REPO_ROOT/../../.." && pwd)"  # the workflows live at the mono-repo root
 HELPERS="$REPO_ROOT/shared/scripts/helpers/helpers.sh"
 
 VERBOSE=false
@@ -259,7 +259,7 @@ make_github_repo() {  # <bare name> <checkout dir> <github owner/name>; echoes t
   git -C "$2" remote set-url origin "git@github.com:$3.git"
   git -C "$2" rev-parse HEAD
 }
-mkdir -p "$PARENT/clpr/e2e"
+mkdir -p "$PARENT/clpr/test/e2e/cross-ledger"
 PUB_SHA="$(make_github_repo pub "$PARENT/hiero-consensus-node" hiero-ledger/hiero-consensus-node)"
 FORK_SHA="$(make_github_repo fork "$PARENT/hcn-fork" example-org/hcn-fork)"
 # The Hiero repo is the only one cloned.
@@ -272,7 +272,7 @@ work_refs() {  # <hiero ref> [<$repositories json>]
 # state_set_value exports HIERO_DIR.
 run_work_clones() {
   ( export HIERO_DIR="${1:-$PARENT/hiero-consensus-node}"
-    PROJECT_DIR="$PARENT/clpr/e2e" CLPR_E2E_WORK_DIR="$WC" STATE_FILE="$STATE" OFFLINE_MODE=1 create_work_clones 2>&1 )
+    PROJECT_DIR="$PARENT/clpr/test/e2e/cross-ledger" CLPR_E2E_WORK_DIR="$WC" STATE_FILE="$STATE" OFFLINE_MODE=1 create_work_clones 2>&1 )
 }
 state_hiero_dir() { jq -r '.values.HIERO_DIR // ""' "$STATE"; }
 FORK_REPOS='{"hiero-consensus-node":"example-org/hcn-fork"}'

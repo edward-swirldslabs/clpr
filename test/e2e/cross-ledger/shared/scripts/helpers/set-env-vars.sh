@@ -51,7 +51,7 @@ fi
 
 # The smart contracts and the endpoint are directories of the mono-repo (this directory's parent);
 # external siblings are checked out next to the mono-repo. Overridable via the matching env.
-MONOREPO_DIR="$(cd "$PROJECT_DIR/.." && pwd)"
+MONOREPO_DIR="$(cd "$PROJECT_DIR/../../.." && pwd)"  # the harness is test/e2e/cross-ledger/
 PARENT_DIR="$(cd "$MONOREPO_DIR/.." && pwd)"
 export CLPR_EVM_ENDPOINT_DIR="${CLPR_EVM_ENDPOINT_DIR:-$MONOREPO_DIR/core/endpoint}"
 export HIERO_DIR="${HIERO_DIR:-$PARENT_DIR/hiero-consensus-node}"

@@ -31,7 +31,8 @@ public record ContractArtifact(String abi, String bytecode) {
 
     /** Candidate locations for the smart-contracts {@code out/} directory. */
     private static final Path[] CANDIDATE_OUT_DIRS = new Path[] {
-        Path.of("../../../ledgers/evm/out"), // clpr mono-repo, cwd = a gradle subproject
+        Path.of("../../../../ledgers/evm/out"), // clpr mono-repo, cwd = a test subproject in test/e2e/endpoint/
+        Path.of("../../../ledgers/evm/out"), // clpr mono-repo, cwd = a gradle subproject in core/endpoint/
         Path.of("../../ledgers/evm/out"), // clpr mono-repo, cwd = core/endpoint/
         CONTRACTS_OUT, // cwd = clpr-relay-integration-tests (gradle subproject default)
         Path.of("../../clpr-smart-contracts/out"), // cwd = repo root

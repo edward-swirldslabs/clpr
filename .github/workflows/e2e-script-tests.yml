@@ -1,23 +1,23 @@
 name: Script Tests
 
 # Unit tests for the e2e harness's automation scripts — the bash suites under
-# e2e/shared/test/ and the vitest specs. These are pure logic tests: they build
+# test/e2e/cross-ledger/shared/test/ and the vitest specs. These are pure logic tests: they build
 # local git fixtures and mock `git`/`gh`, so they need no cluster, no siblings,
-# and no secrets. Every step runs in the harness directory, e2e/.
+# and no secrets. Every step runs in the harness directory, test/e2e/cross-ledger/.
 
 on:
-  # The whole e2e/ directory, not a narrower allowlist: the Typecheck step covers every
+  # The whole test/e2e/cross-ledger/ directory, not a narrower allowlist: the Typecheck step covers every
   # TS file tsconfig.json includes (clpr/**, shared/**, ...), and tsx in the e2e runs
   # never typechecks, so an allowlist that misses a dir lets type errors merge green.
   pull_request:
     branches: [main]
     paths:
-      - "e2e/**"
+      - "test/e2e/cross-ledger/**"
       - ".github/workflows/e2e-script-tests.yml"
   push:
     branches: [main]
     paths:
-      - "e2e/**"
+      - "test/e2e/cross-ledger/**"
       - ".github/workflows/e2e-script-tests.yml"
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: e2e
+    working-directory: test/e2e/cross-ledger
 
 jobs:
   test:
@@ -47,7 +47,7 @@ jobs:
         with:
           node-version: 24
           cache: "npm"
-          cache-dependency-path: e2e/package-lock.json
+          cache-dependency-path: test/e2e/cross-ledger/package-lock.json
 
       - name: Install dependencies
         run: NPM_CI=1 npm ci

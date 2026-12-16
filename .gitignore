@@ -15,3 +15,6 @@ node_modules/
 
 # Gradle output of the ledger endpoint modules (built from core/endpoint/)
 ledgers/*/endpoint/build/
+
+# Gradle output of the endpoint test modules (built from core/endpoint/)
+test/e2e/endpoint/*/build/

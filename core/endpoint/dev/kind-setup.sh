@@ -6,7 +6,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-CONTRACTS_DIR="${CONTRACTS_DIR:-$(cd "$REPO_ROOT/../smart-contracts" && pwd)}"
+CONTRACTS_DIR="${CONTRACTS_DIR:-$(cd "$REPO_ROOT/../../ledgers/evm" && pwd)}"
 
 CLUSTER_NAME="${KIND_CLUSTER:-clpr-dev}"
 NAMESPACE="${NAMESPACE:-default}"
@@ -46,7 +46,8 @@ echo "=== [1/8] Building Docker image ==="
     cd "$REPO_ROOT"
     rm -rf clpr-relay-app/build/install/clpr-relay-app
     ./gradlew :clpr-relay-app:installDist -q
-    docker build -t "$IMAGE_NAME" .
+    # The build context is the repository root: the image also builds the ledger modules under ledgers/.
+    docker build -t "$IMAGE_NAME" -f Dockerfile ../..
 )
 echo "  Built $IMAGE_NAME"
 

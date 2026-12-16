@@ -33,6 +33,17 @@ javaModules {
         group = "org.hiero.clpr"
         artifact = "clpr-relay-hiero"
     }
+    // Test-only modules live with the other cross-component tests, under test/e2e/endpoint/.
+    // Registered only when present: the container image build copies just the runtime modules.
+    listOf("clpr-relay-test-harness", "clpr-relay-integration-tests", "clpr-relay-e2e-tests")
+        .forEach { name ->
+            if (file("../../test/e2e/endpoint/$name").isDirectory) {
+                module("../../test/e2e/endpoint/$name") {
+                    group = "org.hiero.clpr"
+                    artifact = name
+                }
+            }
+        }
 }
 
 // JPMS patches for transitive deps that need explicit module-info declarations.

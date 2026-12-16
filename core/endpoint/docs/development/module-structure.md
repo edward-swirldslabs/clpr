@@ -7,7 +7,8 @@ Every implementation module ships one Java module (JPMS) named `org.hiero.clpr.r
 The Gradle build root is `core/endpoint/`. The runtime and test modules live there. The ledger modules live
 with their ledger and are included by path in `settings.gradle.kts`: `clpr-relay-evm-common` in
 `ledgers/evm/endpoint/`, `clpr-relay-qbft` in `ledgers/besu/endpoint/`, `clpr-relay-ethereum` in
-`ledgers/ethereum/endpoint/` and `clpr-relay-hiero` in `ledgers/hiero/endpoint/`.
+`ledgers/ethereum/endpoint/` and `clpr-relay-hiero` in `ledgers/hiero/endpoint/`. The three test-only modules live in
+`test/e2e/endpoint/`.
 
 - **`clpr-relay-proto`** (`proto`) — `.proto` files + PBJ-generated types for the gRPC sync
   protocol and on-chain state shapes. Hand-editing generated PBJ output is forbidden.
