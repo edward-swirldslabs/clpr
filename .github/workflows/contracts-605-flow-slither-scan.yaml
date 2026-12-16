@@ -8,17 +8,21 @@ on:
   # feature branch). Run on every PR regardless of base; `push` stays main-only.
   pull_request:
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-605-flow-slither-scan.yaml"
   push:
     branches: [main]
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-605-flow-slither-scan.yaml"
 
 defaults:
   run:
-    working-directory: smart-contracts
+    working-directory: ledgers/evm
     shell: bash
 
 permissions:
@@ -46,9 +50,11 @@ jobs:
       - name: Run Slither
         uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
         with:
-          target: smart-contracts
+          target: ledgers/evm
           fail-on: high
-          slither-args: --disable-color --triage-database smart-contracts/slither-baseline.json --json smart-contracts/slither-results.json --filter-paths "(lib/|test/|script/)"
+          # src is service/; --foundry-compile-all also builds the tests that import the verifiers, so
+          # the verifiers are analysed too. --filter-paths keeps test and script findings out.
+          slither-args: --foundry-compile-all --disable-color --triage-database ledgers/evm/slither-baseline.json --json ledgers/evm/slither-results.json --filter-paths "(lib/|test/|script/)"
         env:
           PYTHONMALLOC: malloc
 
@@ -68,4 +74,4 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: slither-triage
-          path: smart-contracts/slither-triage.md
+          path: ledgers/evm/slither-triage.md

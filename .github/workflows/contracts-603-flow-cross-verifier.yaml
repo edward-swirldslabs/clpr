@@ -10,17 +10,21 @@ name: "Contracts 603: [FLOW] Cross Verifier"
 on:
   pull_request:
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-603-flow-cross-verifier.yaml"
   push:
     branches: [main]
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-603-flow-cross-verifier.yaml"
 
 defaults:
   run:
-    working-directory: smart-contracts
+    working-directory: ledgers/evm
     shell: bash
 
 permissions:
@@ -51,7 +55,7 @@ jobs:
           version: v1.7.1
 
       - name: Build contracts
-        run: forge build src --deny warnings
+        run: forge build service verifiers --deny warnings
 
       - name: Build test contracts
         run: FOUNDRY_PROFILE=test forge build --deny warnings
@@ -134,5 +138,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: junit-besu-hiero-cross-verifier
-          path: smart-contracts/junit.xml
+          path: ledgers/evm/junit.xml
           if-no-files-found: ignore

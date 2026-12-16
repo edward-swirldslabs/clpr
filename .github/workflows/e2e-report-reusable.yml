@@ -5,7 +5,7 @@ name: E2E Report (reusable)
 # its product and inputs here.
 #
 # The checkout is the clpr mono-repo at ./clpr: the harness runs from
-# its e2e/ directory and builds the in-repo smart-contracts/ and endpoint/ as
+# its test/e2e/cross-ledger/ directory and builds the in-repo ledgers/evm/ and core/endpoint/ as
 # checked out. hiero-consensus-node, the one external sibling, is checked out
 # next to it at ./hiero-consensus-node.
 #
@@ -79,10 +79,10 @@ env:
   KIND_CLUSTER: solo
   NAMESPACE: default
   # PROJECT_DIR points at the harness in the mono-repo checkout; the scripts
-  # find the in-repo smart-contracts/ and endpoint/ next to it, and each external
+  # find the in-repo ledgers/evm/ and core/endpoint/ next to it, and each external
   # sibling repo in github.workspace, next to the mono-repo.
-  PROJECT_DIR: ${{ github.workspace }}/clpr/e2e
-  E2E_RUN_DIR: ${{ github.workspace }}/clpr/e2e/.e2e-run
+  PROJECT_DIR: ${{ github.workspace }}/clpr/test/e2e/cross-ledger
+  E2E_RUN_DIR: ${{ github.workspace }}/clpr/test/e2e/cross-ledger/.e2e-run
   E2E_PRODUCT: ${{ inputs.product }}
   # Used in the report title and the run title.
   PRODUCT_LABEL: CLPR
@@ -120,14 +120,14 @@ jobs:
         with:
           node-version: 24
           cache: "npm"
-          cache-dependency-path: clpr/e2e/package-lock.json
+          cache-dependency-path: clpr/test/e2e/cross-ledger/package-lock.json
 
       # As in `shard`, before any cluster: a malformed `refs` or `test_suites` fails
       # here. Its `test_suites` output is the presets, comma-separated, which the
       # plan takes as the primary shard's.
       - name: Resolve refs
         id: refs
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           INPUT_PRODUCT: ${{ inputs.product }}
           INPUT_REFS: ${{ inputs.refs }}
@@ -137,13 +137,13 @@ jobs:
         run: npx --yes tsx@4.19.0 .github/scripts/resolve-refs.ts
 
       - name: Install dependencies
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: NPM_CI=1 npm ci
 
       # The profile and the planner: see the script's header.
       - name: Plan
         id: plan
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
@@ -247,7 +247,7 @@ jobs:
       # the entries are keyed apart). The runner image has no zstd and an empty apt index, hence the
       # update. It runs behind the checkouts and is joined right before the cache restore starts.
       - name: Start zstd install in the background
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: |
           bash .github/scripts/bg-task.sh start zstd -- bash -c '
             command -v zstd >/dev/null || {
@@ -262,7 +262,7 @@ jobs:
         with:
           node-version: 24
           cache: "npm"
-          cache-dependency-path: clpr/e2e/package-lock.json
+          cache-dependency-path: clpr/test/e2e/cross-ledger/package-lock.json
 
       # ── Resolve refs and env_overrides ────────────────────────────────
       # Precedence (low → high): e2e-refs.json < `refs` overrides.
@@ -270,7 +270,7 @@ jobs:
       # $GITHUB_ENV so setup sees them as real env vars.
       - name: Resolve refs
         id: refs
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           INPUT_PRODUCT: ${{ inputs.product }}
           # Blank on non-dispatch events; the resolver treats blank as
@@ -360,7 +360,7 @@ jobs:
       # after the env exports above. Best effort: if it fails, stage 1 stages the keys
       # itself and fails there. Stage 1 waits on the staging lock while this is still running.
       - name: Start WRAPS staging in the background
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           PRODUCT: ${{ env.E2E_PRODUCT }}
         run: |
@@ -395,7 +395,7 @@ jobs:
       # bg-task.sh gives the chain private GITHUB_ENV/GITHUB_PATH files that the
       # join replays: a step that has already ended can't have them read.
       - name: Start toolchain + prerequisites in the background
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: |
           bash .github/scripts/bg-task.sh start prereqs -- bash -c '
             set -euo pipefail
@@ -414,7 +414,7 @@ jobs:
       # section follows it.
       - name: Capture run metadata
         id: meta
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           TRIGGERED_BY: ${{ github.event_name }}
           TRIGGER_ACTOR: ${{ github.triggering_actor || github.actor }}
@@ -439,7 +439,7 @@ jobs:
           # `repository` (owner/name) is what the report's drift section compares in.
           refs_json=$(jq -n --arg ref "$E2E_REF" --arg sha "$e2e_sha" '{"clpr-e2e": {ref: $ref, resolved_sha: $sha}}')
           while IFS=$'\t' read -r repo repository ref key; do
-            sha=$(git -C "../../${repo}" rev-parse HEAD)
+            sha=$(git -C "../../../../${repo}" rev-parse HEAD)
             echo "sha_${key}=${sha}" >> "$GITHUB_OUTPUT"
             refs_json=$(jq --arg repo "$repo" --arg repository "$repository" --arg ref "$ref" --arg sha "$sha" \
               '. + {($repo): {ref: $ref, resolved_sha: $sha, repository: $repository}}' <<< "$refs_json")
@@ -452,7 +452,7 @@ jobs:
           # gradle_version <repo> — the Gradle version its wrapper pins, which
           # keys that repo's gradle cache below.
           gradle_version() {
-            local props="../../$1/gradle/wrapper/gradle-wrapper.properties" url v
+            local props="../../../../$1/gradle/wrapper/gradle-wrapper.properties" url v
             if [ ! -f "$props" ]; then
               echo "::error::Missing $props after checkout" >&2
               return 1
@@ -517,7 +517,7 @@ jobs:
       #     one. Gradle then rebuilds only the tasks whose inputs changed.
       - name: Plan caches
         id: caches
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           OS_NAME: ${{ runner.os }}
           SIBLINGS: ${{ steps.refs.outputs.siblings }}
@@ -526,26 +526,26 @@ jobs:
           SHA_HIERO: ${{ steps.meta.outputs.sha_hiero_consensus_node }}
           # The in-repo smart contracts build from the mono-repo commit.
           SHA_CLPR_SMART_CONTRACTS: ${{ steps.meta.outputs.e2e_sha }}
-          SMART_CONTRACTS_PATH: clpr/smart-contracts
+          SMART_CONTRACTS_PATH: clpr/ledgers/evm
         run: |
           set -euo pipefail
           entries="$(bash .github/scripts/plan-caches.sh)"
           echo "$entries" | jq .
           echo "entries=${entries}" >> "$GITHUB_OUTPUT"
 
-      # The action lives in the mono-repo checkout, under e2e/.
+      # The action lives in the mono-repo checkout, under test/e2e/cross-ledger/.
       - name: Wait for zstd
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: bash .github/scripts/bg-task.sh wait zstd
 
       - name: Start cache restore in the background
-        uses: ./clpr/e2e/.github/actions/bg-cache
+        uses: ./clpr/test/e2e/cross-ledger/.github/actions/bg-cache
         with:
           entries: ${{ steps.caches.outputs.entries }}
 
       - name: Wait for caches
         timeout-minutes: 20
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: bash .github/scripts/bg-task.sh wait caches
 
       # ── Run setup — one step per stage ─────────────────────────────────
@@ -557,7 +557,7 @@ jobs:
       - name: Setup prerequisites
         id: setup_prereqs
         timeout-minutes: 20
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: bash .github/scripts/bg-task.sh wait prereqs
 
       # The forge contract builds (the smart contracts + fixtures) are the one thing stage 3 needs
@@ -565,7 +565,7 @@ jobs:
       # background, so they overlap stages 1 and 2; stage 3 joins them (E2E_JOIN_BG_TASK). They
       # need forge, the smart-contracts npm install and the forge caches, all done by now.
       - name: Start contract builds in the background
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: |
           bash .github/scripts/bg-task.sh start contracts -- \
             bash "${E2E_PRODUCT}/scripts/setup-scenarios.sh" --prepare-contracts ${E2E_SCENARIOS:+--scenarios "$E2E_SCENARIOS"}
@@ -576,7 +576,7 @@ jobs:
         timeout-minutes: 15
         id: setup_networks
         if: ${{ !cancelled() && steps.setup_prereqs.outcome == 'success' }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           SETUP_STAGE: networks
         run: bash .github/scripts/run-setup.sh
@@ -585,7 +585,7 @@ jobs:
         timeout-minutes: 5
         id: setup_components
         if: ${{ !cancelled() && steps.setup_networks.outcome == 'success' }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           SETUP_STAGE: components
         run: bash .github/scripts/run-setup.sh
@@ -594,7 +594,7 @@ jobs:
         timeout-minutes: 10
         id: setup_deploy
         if: ${{ !cancelled() && steps.setup_components.outcome == 'success' }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           SETUP_STAGE: deploy
           # Waits for the contract builds started before stage 1; their failure fails this stage.
@@ -605,7 +605,7 @@ jobs:
         timeout-minutes: 5
         id: setup_init
         if: ${{ !cancelled() && steps.setup_deploy.outcome == 'success' }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           SETUP_STAGE: init
         run: bash .github/scripts/run-setup.sh
@@ -614,7 +614,7 @@ jobs:
         timeout-minutes: 25
         id: setup_connections
         if: ${{ !cancelled() && steps.setup_init.outcome == 'success' }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           SETUP_STAGE: connections
         run: bash .github/scripts/run-setup.sh
@@ -632,7 +632,7 @@ jobs:
       - name: Run tests (STAGE 6)
         id: tests
         if: ${{ !cancelled() && steps.setup_connections.outcome == 'success' }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           E2E_TEST_POOL_SIZE: ${{ env.E2E_TEST_POOL_SIZE || '6' }}
         run: bash "${E2E_PRODUCT}/scripts/tests/run-${E2E_PRODUCT}-tests.sh" ${E2E_SCENARIOS:+--scenarios "$E2E_SCENARIOS"}
@@ -646,7 +646,7 @@ jobs:
         id: coverage_inputs
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         continue-on-error: true
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: |
           if [ ! -f shared/scripts/coverage/collect.sh ]; then
             echo "::notice::API coverage tooling is not in this checkout; skipping."
@@ -657,13 +657,13 @@ jobs:
       # ── Diagnostics — always run, even on failure ──────────────────────
       - name: Collect diagnostics
         if: ${{ !cancelled() }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: bash .github/scripts/collect-diagnostics.sh
 
       # ── Update run-meta with final duration ───────────────────────────
       - name: Finalize run metadata
         if: ${{ !cancelled() }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           EPOCH: ${{ steps.meta.outputs.started_epoch }}
         run: |
@@ -678,10 +678,10 @@ jobs:
       - name: Generate report
         id: generate-report
         if: ${{ !cancelled() }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           E2E_REPORT_TITLE: ${{ env.PRODUCT_LABEL }} E2E Tests Run${{ env.NAMED_SHARD && format(' ({0})', env.NAMED_SHARD) || '' }}
-          E2E_REPORT_DIR: ${{ github.workspace }}/clpr/e2e/${{ inputs.product }}/reports
+          E2E_REPORT_DIR: ${{ github.workspace }}/clpr/test/e2e/cross-ledger/${{ inputs.product }}/reports
           # The sibling-drift section shells `gh api .../compare` for the
           # commits between the last green run's refs and this run's.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -718,7 +718,7 @@ jobs:
         id: coverage
         if: ${{ !cancelled() && steps.coverage_inputs.outcome == 'success' }}
         continue-on-error: true
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           # fetch-baseline.ts lists and downloads the previous coverage artifact.
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -743,7 +743,7 @@ jobs:
       - name: Compute summary status
         id: summary
         if: ${{ !cancelled() }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         run: |
           # Writes key=value to GITHUB_OUTPUT using the heredoc syntax GitHub
           # Actions documents for values containing special characters (emoji,
@@ -860,7 +860,7 @@ jobs:
         with:
           path: clpr
           fetch-depth: 1
-          sparse-checkout: e2e/.github/scripts
+          sparse-checkout: test/e2e/cross-ledger/.github/scripts
 
       # Best effort: each shard job's conclusion, duration and link, for the
       # summary and for naming the shards that failed. The result never reads it.
@@ -888,7 +888,7 @@ jobs:
       - name: Aggregate the shards
         id: result
         if: ${{ always() }}
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           PLAN_RESULT: ${{ needs.plan.result }}
           SHARDS_RESULT: ${{ needs.shard.result }}
@@ -921,7 +921,7 @@ jobs:
       - name: Networks exercised across the shards
         if: ${{ always() && needs.plan.outputs.run == 'true' && contains(needs.plan.outputs.shards, ',') }}
         continue-on-error: true
-        working-directory: clpr/e2e
+        working-directory: clpr/test/e2e/cross-ledger
         env:
           SHARDS: ${{ needs.plan.outputs.shards }}
           RUN_ID: ${{ github.run_id }}

@@ -7,17 +7,21 @@ on:
   # feature branch). Run on every PR regardless of base; `push` stays main-only.
   pull_request:
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-600-flow-pull-request-checks.yaml"
   push:
     branches: [main]
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-600-flow-pull-request-checks.yaml"
 
 defaults:
   run:
-    working-directory: smart-contracts
+    working-directory: ledgers/evm
     shell: bash
 
 permissions:
@@ -54,7 +58,7 @@ jobs:
           version: v1.7.1
 
       - name: Run Forge build source
-        run: forge build src --deny warnings
+        run: forge build service verifiers --deny warnings
 
       - name: Run Forge build tests
         run: FOUNDRY_PROFILE=test forge build --deny warnings
@@ -63,7 +67,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: forge-build
-          path: smart-contracts/out/
+          path: ledgers/evm/out/
           retention-days: 1
 
   lint:
@@ -90,7 +94,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: forge-build
-          path: smart-contracts/out/
+          path: ledgers/evm/out/
 
       - name: Check ClprService storage layout snapshot
         run: |
@@ -107,7 +111,7 @@ jobs:
           fi
 
       - name: Run Forge fmt
-        run: forge fmt --check src test script
+        run: forge fmt --check service verifiers test script
 
   test:
     name: Test
@@ -133,7 +137,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: forge-build
-          path: smart-contracts/out/
+          path: ledgers/evm/out/
 
       - name: FOUNDRY_PROFILE=test Run Forge tests
         run: forge test -vvv
@@ -162,7 +166,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: forge-build
-          path: smart-contracts/out/
+          path: ledgers/evm/out/
 
       - name: Run Forge coverage
         run: |
@@ -221,7 +225,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
-          path: smart-contracts/lcov.info
+          path: ledgers/evm/lcov.info
 
   deploy-smoke:
     name: Deploy Smoke
