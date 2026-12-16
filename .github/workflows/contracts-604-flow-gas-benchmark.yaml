@@ -4,17 +4,21 @@ name: "Contracts 604: [FLOW] Gas Benchmark"
 on:
   pull_request:
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-604-flow-gas-benchmark.yaml"
   push:
     branches: [main]
     paths:
-      - "smart-contracts/**"
+      - "ledgers/evm/**"
+      - "!ledgers/evm/endpoint/**"
+      - "!ledgers/evm/bundle/**"
       - ".github/workflows/contracts-604-flow-gas-benchmark.yaml"
 
 defaults:
   run:
-    working-directory: smart-contracts
+    working-directory: ledgers/evm
     shell: bash
 
 permissions:
@@ -46,7 +50,7 @@ jobs:
           version: v1.7.1
 
       - name: Run Forge build source
-        run: forge build src --deny warnings
+        run: forge build service verifiers --deny warnings
 
       - name: Run Forge build tests
         run: FOUNDRY_PROFILE=test forge build --deny warnings

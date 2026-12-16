@@ -29,7 +29,7 @@ services:
       anvil:
         condition: service_healthy
     volumes:
-      - ${CONTRACTS_DIR:-../../smart-contracts}:/contracts:ro
+      - ${CONTRACTS_DIR:-../../../ledgers/evm}:/contracts:ro
       - ./scripts/deploy-contracts.sh:/deploy-contracts.sh:ro
       - ./compose/entrypoint-deployer.sh:/entrypoint.sh:ro
       - deployed:/shared

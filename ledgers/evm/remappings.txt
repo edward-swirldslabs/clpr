@@ -1,0 +1,5 @@
+@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+forge-std/=lib/forge-std/src/
+@hiero-ledger/clpr/service/=service/
+@hiero-ledger/clpr/verifiers/=verifiers/
+@test/=test/

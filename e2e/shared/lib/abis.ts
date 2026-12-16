@@ -15,7 +15,7 @@
  * live ethers.Contract pay for (and fail fast on) loading the real artifact.
  *
  * The root is CLPR_SMART_CONTRACTS_DIR, defaulting to the mono-repo's
- * smart-contracts/ (shared/lib/paths.ts siblingDir). If it hasn't been
+ * ledgers/evm/ (shared/lib/paths.ts siblingDir). If it hasn't been
  * `forge build`'t yet, the getter throws immediately with the missing artifact path.
  *
  * HIERO_CLPR_SEND_MESSAGE_ABI is the one exception: it wraps the Hiero CLPR

@@ -51,7 +51,7 @@ export const CLPR_AXES = {
     description: "The CLPR service implementation on a network: the contract or native service messages go through.",
     defaultSensitive: true,
     values: {
-      solidity: { description: "The Solidity ClprService from smart-contracts/." },
+      solidity: { description: "The Solidity ClprService from ledgers/evm/service/." },
       "native/hcn": {
         description:
           "Hiero's native CLPR service, hiero-consensus-node's hedera-clpr-service-impl. " +
@@ -143,7 +143,7 @@ const RELAY_EVM_COMMON = "ledgers/evm/endpoint/**";
 
 // Code every verifier of one implementation shares for an EVM chain's proof (QBFT and Ethereum both prove
 // EVM state): each of those verifiers lists it.
-const SOLIDITY_EVM = ["smart-contracts/src/verifiers/evm/common/**", "smart-contracts/src/libraries/proof/evm/**"];
+const SOLIDITY_EVM = ["ledgers/evm/verifiers/evm/common/**", "ledgers/evm/verifiers/proof/evm/**"];
 const HCN_EVM = [`${CLPR_IMPL}/verifier/{evm/**,EvmClprVerifier.java,Secp256k1Recovery.java,Rlp.java}`];
 
 /**
@@ -151,7 +151,7 @@ const HCN_EVM = [`${CLPR_IMPL}/verifier/{evm/**,EvmClprVerifier.java,Secp256k1Re
  * external hiero-consensus-node. It drives edge derivation (an edge whose prover or verifier has no entry
  * can't be wired) and seeds the impact rules (a change under these paths affects that value). Code every
  * verifier of one implementation shares is listed under each of them, and so are the test verifiers the
- * harness deploys in their place (smart-contracts/test/*E2EVerifier.sol). Code every edge uses
+ * harness deploys in their place (ledgers/evm/test/*E2EVerifier.sol). Code every edge uses
  * (E2EApplication, the ClprService) is left to the impact rules.
  *
  * A Hiero node verifies through system contracts in its smart-contract service, so the @hcn entries point there.
@@ -181,24 +181,24 @@ export const IMPLEMENTATIONS: {
       {
         repo: "clpr",
         paths: [
-          "smart-contracts/src/verifiers/evm/qbft/**",
-          "smart-contracts/src/libraries/proof/qbft/**",
+          "ledgers/evm/verifiers/evm/qbft/**",
+          "ledgers/evm/verifiers/proof/qbft/**",
           ...SOLIDITY_EVM,
-          "smart-contracts/test/QbftE2EVerifier.sol",
+          "ledgers/evm/test/QbftE2EVerifier.sol",
         ],
       },
     ],
     "hiero@solidity": [
-      { repo: "clpr", paths: ["smart-contracts/src/verifiers/hiero/**", "smart-contracts/src/libraries/proof/hiero/**"] },
+      { repo: "clpr", paths: ["ledgers/evm/verifiers/hiero/**", "ledgers/evm/verifiers/proof/hiero/**"] },
     ],
     "ethereum@solidity": [
       {
         repo: "clpr",
         paths: [
-          "smart-contracts/src/verifiers/evm/ethereum/**",
-          "smart-contracts/src/libraries/proof/beacon/**",
+          "ledgers/evm/verifiers/evm/ethereum/**",
+          "ledgers/evm/verifiers/proof/beacon/**",
           ...SOLIDITY_EVM,
-          "smart-contracts/test/EthE2EVerifier.sol",
+          "ledgers/evm/test/EthE2EVerifier.sol",
         ],
       },
     ],

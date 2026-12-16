@@ -97,7 +97,7 @@ Single Helm chart. Templates: `deployment.yaml`, `service-grpc.yaml` (gRPC port 
 The workflows live in the repository root's `.github/workflows/`:
 
 - `endpoint-200-flow-pr-checks.yaml` — `./gradlew build`, then the integration suite. PR + push to `main`
-  and `release/*`, only when files under `core/`, `ledgers/` or `smart-contracts/` change.
+  and `release/*`, only when files under `core/` or `ledgers/` change.
 - `pr-formatting.yaml` — PR title conventional-commit check, shared by the whole repository.
 
 **Naming standards:** file `ddd-xxxx-<name>.yaml`; `name:` field `ddd: [XXXX] <Name>`. Prefix

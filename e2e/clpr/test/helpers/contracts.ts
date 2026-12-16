@@ -16,7 +16,7 @@ function loadAbi(artifactPath: string): ethers.InterfaceAbi {
   return artifact.abi;
 }
 
-// ─── CLPR smart-contract artifacts (the mono-repo's smart-contracts/) ──────
+// ─── CLPR smart-contract artifacts (the mono-repo's ledgers/evm/) ──────
 // The CLPR_SMART_CONTRACTS_DIR the runner exports (run-clpr-tests.sh sources
 // set-env-vars.sh) wins; a bare `vitest` run without it uses the in-repo directory.
 const CLPR_CONTRACTS_DIR = path.join(siblingDir("clpr-smart-contracts", "CLPR_SMART_CONTRACTS_DIR"), "out");

@@ -581,7 +581,7 @@ _e2e_legacy_ref_var() {
 # for an external one. Mirrors IN_REPO_SIBLINGS in shared/lib/paths.ts.
 e2e_in_repo_dir() {
   case "$1" in
-    clpr-smart-contracts) echo "smart-contracts" ;;
+    clpr-smart-contracts) echo "ledgers/evm" ;;
     clpr-evm-endpoint)    echo "core/endpoint" ;;
     *)                    echo "" ;;
   esac

@@ -55,7 +55,7 @@ MONOREPO_DIR="$(cd "$PROJECT_DIR/.." && pwd)"
 PARENT_DIR="$(cd "$MONOREPO_DIR/.." && pwd)"
 export CLPR_EVM_ENDPOINT_DIR="${CLPR_EVM_ENDPOINT_DIR:-$MONOREPO_DIR/core/endpoint}"
 export HIERO_DIR="${HIERO_DIR:-$PARENT_DIR/hiero-consensus-node}"
-export CLPR_SMART_CONTRACTS_DIR="${CLPR_SMART_CONTRACTS_DIR:-$MONOREPO_DIR/smart-contracts}"
+export CLPR_SMART_CONTRACTS_DIR="${CLPR_SMART_CONTRACTS_DIR:-$MONOREPO_DIR/ledgers/evm}"
 
 export SHARED_DIR="$PROJECT_DIR/shared"
 export SHARED_FIXTURES_DIR="$SHARED_DIR/fixtures"

@@ -59,9 +59,9 @@ why.
 
 ## Which contracts it tests against
 
-The suite tests against the contracts in this repository's `smart-contracts/` directory, which must
-be built first (`cd smart-contracts && forge build`). `ContractArtifact` looks for the Foundry output
-at `smart-contracts/out` of the repository, or at the directory named by `CLPR_CONTRACTS_OUT`.
+The suite tests against the contracts in this repository's `ledgers/evm/` directory, which must
+be built first (`cd ledgers/evm && forge build`). `ContractArtifact` looks for the Foundry output
+at `ledgers/evm/out` of the repository, or at the directory named by `CLPR_CONTRACTS_OUT`.
 
 ## Writing a test
 

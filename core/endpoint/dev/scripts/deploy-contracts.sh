@@ -19,8 +19,8 @@
 #   - Anvil running on $ANVIL_URL (default http://localhost:8545)
 #     anvil --chain-id 1337 --block-time 1 --hardfork cancun --disable-code-size-limit
 #   - Foundry (forge, cast): https://book.getfoundry.sh/
-#   - smart-contracts/ of this mono-repo, with artifacts
-#     already built: cd ../smart-contracts && forge build
+#   - ledgers/evm/ of this mono-repo, with artifacts
+#     already built: cd ../../ledgers/evm && forge build
 #
 # Environment variables (all optional):
 #   ANVIL_URL         JSON-RPC URL for Anvil (default: http://localhost:8545)
@@ -35,7 +35,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONTRACTS_DIR="${CONTRACTS_DIR:-$(cd "$SCRIPT_DIR/../../../smart-contracts" && pwd)}"
+CONTRACTS_DIR="${CONTRACTS_DIR:-$(cd "$SCRIPT_DIR/../../../../ledgers/evm" && pwd)}"
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 

@@ -2,7 +2,7 @@
 
 End-to-end test environment for **CLPR** (Cross-Ledger Protocol), built on local chain networks (Besu QBFT, Hiero via Solo, Ethereum proof of stake) inside one kind cluster, with CLPR relays wired between them.
 
-This harness lives in the `e2e/` directory of the CLPR implementation mono-repo, next to `smart-contracts/` and `endpoint/`, which it builds in place. Run every command below from `e2e/`.
+This harness lives in the `e2e/` directory of the CLPR implementation mono-repo, next to `ledgers/evm/` and `core/endpoint/`, which it builds in place. Run every command below from `e2e/`.
 
 ## Prerequisites
 
@@ -32,7 +32,7 @@ Walkthrough: [`clpr/README.md`](clpr/README.md).
 
 ### Sibling repos and work clones
 
-The contracts and the relay are directories of this repository, `../smart-contracts` and `../core/endpoint`. Setup builds them in place, from the working tree, uncommitted changes included: it never fetches or checks them out. `CLPR_SMART_CONTRACTS_DIR` and `CLPR_EVM_ENDPOINT_DIR` point it at another checkout.
+The contracts and the relay are directories of this repository, `../ledgers/evm` and `../core/endpoint`. Setup builds them in place, from the working tree, uncommitted changes included: it never fetches or checks them out. `CLPR_SMART_CONTRACTS_DIR` and `CLPR_EVM_ENDPOINT_DIR` point it at another checkout.
 
 The Hiero network builds from upstream [hiero-consensus-node](https://github.com/hiero-ledger/hiero-consensus-node) (HCN), the one external sibling, pinned by [`shared/e2e-refs.json`](shared/e2e-refs.json), the single source of truth for local runs and CI. A branch/tag tracks the latest remote tip; a full 40-hex SHA pins that exact commit. Its variables are `HIERO_DIR` and the legacy `HIERO_REF`.
 
@@ -44,9 +44,9 @@ The Hiero network's TSS library also sets:
 ```txt
 <parent>/
 ├── clpr/
+│   ├── core/endpoint/      (built in place)
 │   ├── e2e/                (you are here)
-│   ├── endpoint/           (built in place)
-│   └── smart-contracts/    (built in place)
+│   └── ledgers/evm/        (built in place)
 └── hiero-consensus-node/   (optional sibling checkout)  (branch: main)
 ```
 

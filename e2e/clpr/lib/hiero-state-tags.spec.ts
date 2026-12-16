@@ -124,7 +124,7 @@ describe("the identifier checks themselves", () => {
   });
 });
 
-const SOLIDITY_FILE = "src/libraries/proof/hiero/ClprHieroStateProof.sol";
+const SOLIDITY_FILE = "verifiers/proof/hiero/ClprHieroStateProof.sol";
 const PROTO_FILE = "hapi/hedera-protobuf-java-api/src/main/proto/platform/state/virtual_map_state.proto";
 const contractsDir = process.env.CLPR_SMART_CONTRACTS_DIR;
 const hieroDir = process.env.HIERO_DIR;

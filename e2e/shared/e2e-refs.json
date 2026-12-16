@@ -1,4 +1,4 @@
 {
-  "$comment": "Default to latest branches. Override with input parameters if you need different configurations. Only external siblings are pinned here: the Hiero network builds from hiero-consensus-node (HCN), checked out next to the mono-repo. smart-contracts/ and core/endpoint/ are directories of this mono-repo, built in place from the working tree.",
+  "$comment": "Default to latest branches. Override with input parameters if you need different configurations. Only external siblings are pinned here: the Hiero network builds from hiero-consensus-node (HCN), checked out next to the mono-repo. ledgers/evm/ and core/endpoint/ are directories of this mono-repo, built in place from the working tree.",
   "hiero-consensus-node": "main"
 }

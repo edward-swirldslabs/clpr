@@ -19,5 +19,5 @@ bash "$HERE/prune-forge-artifacts.sh" "$CLPR_SMART_CONTRACTS_DIR"
 # fixtures build against the same contracts the rest of the pipeline uses.
 echo "=== Step: Build CLPR test fixtures ==="
 (cd "$PROJECT_DIR/clpr/test/fixtures/contracts" \
-  && FOUNDRY_REMAPPINGS="clpr-smart-contracts/=$CLPR_SMART_CONTRACTS_DIR/src/" forge build -j 0)
+  && FOUNDRY_REMAPPINGS="clpr-smart-contracts/=$CLPR_SMART_CONTRACTS_DIR/service/" forge build -j 0)
 echo "clpr-smart-contracts and CLPR test fixtures built."
