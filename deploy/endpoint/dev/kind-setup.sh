@@ -43,11 +43,12 @@ echo ""
 
 echo "=== [1/8] Building Docker image ==="
 (
-    cd "$REPO_ROOT"
+    # The Gradle build root is core/endpoint/; the image builds from the repository root,
+    # because it also builds the ledger modules under ledgers/.
+    cd "$REPO_ROOT/../../core/endpoint"
     rm -rf clpr-relay-app/build/install/clpr-relay-app
     ./gradlew :clpr-relay-app:installDist -q
-    # The build context is the repository root: the image also builds the ledger modules under ledgers/.
-    docker build -t "$IMAGE_NAME" -f Dockerfile ../..
+    docker build -t "$IMAGE_NAME" -f ../../deploy/endpoint/Dockerfile ../..
 )
 echo "  Built $IMAGE_NAME"
 

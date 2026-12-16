@@ -4,7 +4,7 @@ Two setups are available: **Docker Compose** (lighter, no Kubernetes) and **kind
 (full Kubernetes cluster). Both use the same Anvil node, the same
 `dev/scripts/deploy-contracts.sh` deploy logic, `dev/scripts/send-messages.sh` for
 continuous message traffic, and `dev/dashboards/clpr-relay.json` for the Grafana
-dashboard.
+dashboard. Run the commands below from `deploy/endpoint/`.
 
 ## Docker Compose (recommended for relay behaviour testing)
 
@@ -12,10 +12,9 @@ The only prerequisites are **Docker** and **Docker Compose**. Forge, cast, and A
 all run inside the Foundry container — nothing else needed locally.
 
 ```bash
-# clpr-smart-contracts must be built first (forge is in the container, but
-# the build artefacts need to exist on disk for the deployer to read).
-# If the repo is a sibling:
-cd ../clpr-smart-contracts && docker run --rm -v "$PWD":/work -w /work \
+# The contracts in ledgers/evm/ must be built first (forge is in the container, but
+# the build artefacts need to exist on disk for the deployer to read):
+cd ../../ledgers/evm && docker run --rm -v "$PWD":/work -w /work \
     ghcr.io/foundry-rs/foundry:latest forge build && cd -
 
 # Start core services from the dev/ directory (Anvil, deployer, relay-a, relay-b,
@@ -30,7 +29,7 @@ Optional environment variables:
 
 |     Variable      |           Default            |               Description               |
 |-------------------|------------------------------|-----------------------------------------|
-| `CONTRACTS_DIR`   | `../../clpr-smart-contracts` | Path to the `clpr-smart-contracts` repo |
+| `CONTRACTS_DIR`   | `../../../ledgers/evm`       | Path to the contracts (`ledgers/evm/`)  |
 | `MSG_INTERVAL_MS` | `5000`                       | Message sender interval in milliseconds |
 
 ```bash

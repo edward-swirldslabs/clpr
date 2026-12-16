@@ -76,11 +76,12 @@ Patches JPMS metadata onto non-modular transitive jars. Any jar on a `module-inf
 classpath that ships without `module-info` needs an explicit `module(...)` entry here — don't edit
 individual subproject build files for transitives.
 
-## `charts/`
+## `deploy/endpoint/charts/`
 
-Single Helm chart. Templates: `deployment.yaml`, `service-grpc.yaml` (gRPC port 9545),
+Single Helm chart, in the repository's `deploy/endpoint/` with the `Dockerfile`, `docker-entrypoint.sh` and the
+`dev/` environments. Templates: `deployment.yaml`, `service-grpc.yaml` (gRPC port 9545),
 `service-metrics.yaml` (metrics port 9547), `configmap.yaml`, gated
-`servicemonitor.yaml` + `podlogs.yaml`. `Chart.yaml`'s `appVersion` tracks `version.txt`.
+`servicemonitor.yaml` + `podlogs.yaml`. `Chart.yaml`'s `appVersion` tracks `core/endpoint/version.txt`.
 
 ## `docs/`
 

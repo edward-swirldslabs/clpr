@@ -8,6 +8,7 @@ on:
       - "core/**"
       - "ledgers/**"
       - "test/e2e/endpoint/**"
+      - "deploy/endpoint/**"
       - ".github/workflows/endpoint-200-flow-pr-checks.yaml"
   pull_request:
     branches: [main, "release/**"]
@@ -15,6 +16,7 @@ on:
       - "core/**"
       - "ledgers/**"
       - "test/e2e/endpoint/**"
+      - "deploy/endpoint/**"
       - ".github/workflows/endpoint-200-flow-pr-checks.yaml"
 
 defaults:

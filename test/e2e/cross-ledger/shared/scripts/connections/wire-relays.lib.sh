@@ -26,7 +26,7 @@
 # (never its static shape). Args: <release> <helm service args/-f ...>.
 _overlay_relay_connections() {
   local release="$1"; shift
-  helm upgrade "$release" "$CLPR_EVM_ENDPOINT_DIR/charts" --namespace "$NAMESPACE" --reuse-values "$@"
+  helm upgrade "$release" "$CLPR_EVM_ENDPOINT_DIR/../../deploy/endpoint/charts" --namespace "$NAMESPACE" --reuse-values "$@"
 }
 
 # Roll a relay deployment so a freshly-overlaid clprServices list is reloaded.

@@ -82,7 +82,7 @@ val stageEndpointImage =
         from(project(":clpr-relay-app").layout.buildDirectory.dir("install/clpr-relay-app/lib")) {
             into("lib")
         }
-        from(rootProject.file("docker-entrypoint.sh"))
+        from(rootProject.file("../../deploy/endpoint/docker-entrypoint.sh"))
         from(layout.projectDirectory.file("src/testFixtures/resources/log.e2e.properties")) {
             rename { "log.properties" }
         }

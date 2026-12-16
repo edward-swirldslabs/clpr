@@ -56,7 +56,7 @@ ensure_relay_signing_key() {
 # install_relay_release <release> <wait_mode: poll|helm-wait> <helm args...>
 #
 # Bare `helm upgrade --install` for a clpr-relay release from
-# $CLPR_EVM_ENDPOINT_DIR/charts, plus rollout wait:
+# $CLPR_EVM_ENDPOINT_DIR/../../deploy/endpoint/charts, plus rollout wait:
 #   poll:      settle-sleep + `kubectl rollout status` on
 #              deployment/<release>-clpr-evm-endpoint (RELAY_ROLLOUT_TIMEOUT).
 #   helm-wait: the caller already passed --wait/--timeout, so helm itself
@@ -70,7 +70,7 @@ install_relay_release() {
   if [ -n "$hiero_cert_hash" ] && [ "$hiero_cert_hash" != null ]; then
     tls=(--set grpc.clientTls.mode=auto --set-string "grpc.clientTls.pinnedCertificateHashes[0]=$hiero_cert_hash")
   fi
-  helm upgrade --install "$release" "$CLPR_EVM_ENDPOINT_DIR/charts" --namespace "$NAMESPACE" ${tls[@]+"${tls[@]}"} "$@"
+  helm upgrade --install "$release" "$CLPR_EVM_ENDPOINT_DIR/../../deploy/endpoint/charts" --namespace "$NAMESPACE" ${tls[@]+"${tls[@]}"} "$@"
   if [ "$wait_mode" = "poll" ]; then
     sleep "$RELAY_ROLLOUT_SETTLE_SEC"
     kubectl rollout status "deployment/${release}-clpr-evm-endpoint" --namespace "$NAMESPACE" --timeout="$RELAY_ROLLOUT_TIMEOUT"

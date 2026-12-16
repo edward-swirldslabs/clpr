@@ -6,7 +6,7 @@ FROM eclipse-temurin:25-jdk AS builder
 # git is required by the hiero Spotless plugin at Gradle configuration time.
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 
-# The build context is the repository root (docker build -f core/endpoint/Dockerfile .):
+# The build context is the repository root (docker build -f deploy/endpoint/Dockerfile .):
 # the Gradle build root is core/endpoint/, and the ledger modules live under ledgers/.
 # The image keeps the same layout under /workspace.
 WORKDIR /workspace/core/endpoint
@@ -71,7 +71,7 @@ COPY --from=builder /workspace/core/endpoint/clpr-relay-app/build/install/clpr-r
 COPY core/endpoint/log.properties /app/log.properties
 
 # Entrypoint script — expands RELAY_SIGNING_KEY and JAVA_OPTS at container start.
-COPY core/endpoint/docker-entrypoint.sh /app/docker-entrypoint.sh
+COPY deploy/endpoint/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh && chown -R clpr:clpr /app
 
 USER clpr

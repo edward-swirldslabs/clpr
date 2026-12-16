@@ -15,10 +15,12 @@ All commands invoke the Gradle wrapper from the `core/endpoint/` directory.
 
 ## Container build
 
-- `docker build -f core/endpoint/Dockerfile -t clpr-relay:dev .` — Run from the repository root, because the image also builds the ledger modules under `ledgers/`. Two-stage build from the `Dockerfile` in `core/endpoint/`. Stage 1 (`eclipse-temurin:25-jdk`) runs `:clpr-relay-app:installDist`; stage 2 (`eclipse-temurin:25-jre`) ships the staged JARs under `/app/lib/` and runs as non-root `clpr`. Exposed ports: `9545` (gRPC) and `9547` (Prometheus metrics).
-- The entrypoint script is `docker-entrypoint.sh`; it expands `RELAY_SIGNING_KEY` and `JAVA_OPTS` at container start and execs `java --module-path /app/lib -m org.hiero.clpr.relay.app/...`.
+- `docker build -f deploy/endpoint/Dockerfile -t clpr-relay:dev .` — Run from the repository root, because the image also builds the ledger modules under `ledgers/`. Two-stage build from the `Dockerfile` in `deploy/endpoint/`. Stage 1 (`eclipse-temurin:25-jdk`) runs `:clpr-relay-app:installDist`; stage 2 (`eclipse-temurin:25-jre`) ships the staged JARs under `/app/lib/` and runs as non-root `clpr`. Exposed ports: `9545` (gRPC) and `9547` (Prometheus metrics).
+- The entrypoint script is `deploy/endpoint/docker-entrypoint.sh`; it expands `RELAY_SIGNING_KEY` and `JAVA_OPTS` at container start and execs `java --module-path /app/lib -m org.hiero.clpr.relay.app/...`.
 
 ## Helm
+
+The chart is in `deploy/endpoint/charts/`; run these from `deploy/endpoint/`.
 
 - `helm lint charts/` — Lint the chart in place.
 - `helm template release-name charts/ -f charts/values.yaml` — Render the chart locally for diffing.
