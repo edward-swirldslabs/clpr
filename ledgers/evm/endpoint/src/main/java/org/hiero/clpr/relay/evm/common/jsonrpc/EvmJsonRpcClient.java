@@ -94,6 +94,21 @@ public class EvmJsonRpcClient {
     }
 
     /**
+     * Overload of {@link #ethCallFrom} that also sends {@code valueWei} as the call's {@code value}, so a payable
+     * call is simulated with the same {@code msg.value} as the transaction it replays.
+     */
+    public String ethCallFrom(
+            final String from, final String to, final String data, final long valueWei, final String blockTag) {
+        final ObjectNode callObject = MAPPER.createObjectNode();
+        callObject.put("from", from);
+        callObject.put("to", to);
+        callObject.put("data", data);
+        callObject.put("value", "0x" + Long.toUnsignedString(valueWei, 16));
+        final String body = buildRequest("eth_call", callObject, blockTag);
+        return send(body).asText();
+    }
+
+    /**
      * Estimate the gas a call from {@code from} to {@code to} with {@code data} would use
      * ({@code eth_estimateGas}). Sent with only the call object (no block tag) for maximum node
      * compatibility; the node estimates against its pending/latest state. A call that would revert

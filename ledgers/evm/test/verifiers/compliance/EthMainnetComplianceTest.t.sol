@@ -385,10 +385,4 @@ contract EthMainnetComplianceTest is ClprEvmStorageComplianceTest, EthPayloadBui
             b[i] = a[i];
         }
     }
-
-    // ─── Test ───────────────────────────────────────────────
-    /// TODO: fix this test - verifyConfig is parse only now
-    function test_compliance_verifyConfig_revertsOnCorruptedProof() public override {
-        vm.skip(true);
-    }
 }

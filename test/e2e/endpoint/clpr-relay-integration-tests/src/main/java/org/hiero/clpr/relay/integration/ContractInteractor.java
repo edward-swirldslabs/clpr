@@ -329,17 +329,19 @@ public final class ContractInteractor {
 
     /**
      * Call {@code ClprService.registerEndpoint((string,uint32,bytes,bytes))} payable with the
-     * given bond and a placeholder endpoint tuple (ip=127.0.0.1, port=0). Registration enters
+     * given bond and a placeholder endpoint tuple (ip=127.0.0.1, port=1). Registration enters
      * PENDING state; this is sufficient for {@code submitBundle} callers — the contract does not
      * require LIVE status for bundle submission.
      *
      * @param bondWei the bond amount in wei (must be >= minEndpointBond from economics config)
      */
     public void registerEndpoint(final BigInteger bondWei) {
-        // Encode a placeholder endpoint tuple: (ipAddress="127.0.0.1", port=0, tls=0x, accountId=0x)
+        // Encode a placeholder endpoint tuple: (ipAddress="127.0.0.1", port=1, tls=0x, accountId="127.0.0.1:1").
+        // Local registration rejects port 0 (EndpointValidation: ports are 1 to 65535), so the placeholder uses
+        // port 1. Relays find each other through the verifier config, not this entry.
         final byte[] endpointEncoding = AbiCodec.concat(
                 AbiCodec.encodeUint(32L), // top-level offset to the tuple (after this word)
-                encodeEndpointElement(new EndpointInfo("127.0.0.1", 0)));
+                encodeEndpointElement(new EndpointInfo("127.0.0.1", 1)));
         final byte[] selector = AbiCodec.functionSelector("registerEndpoint((string,uint32,bytes,bytes))");
         sendTxAndWait(
                 contracts.clprServiceAddress(),
@@ -1255,14 +1257,15 @@ public final class ContractInteractor {
         final String dataHex = "0x" + AbiCodec.toHexNoPrefix(callData);
         final long valueWei = (valueHex == null) ? 0L : Long.parseUnsignedLong(stripHexPrefix(valueHex), 16);
         final String txHash = txSubmitter.sendRawTx(to, callData, valueWei, DEFAULT_GAS_LIMIT);
-        waitForSuccessfulReceipt(txHash, to, dataHex);
+        waitForSuccessfulReceipt(txHash, to, dataHex, valueWei);
     }
 
     private static String stripHexPrefix(final String hex) {
         return hex.startsWith("0x") || hex.startsWith("0X") ? hex.substring(2) : hex;
     }
 
-    private void waitForSuccessfulReceipt(final String txHash, final String to, final String dataHex) {
+    private void waitForSuccessfulReceipt(
+            final String txHash, final String to, final String dataHex, final long valueWei) {
         for (int i = 0; i < RECEIPT_POLL_ATTEMPTS; i++) {
             final JsonNode receipt = rpc.ethGetTransactionReceipt(txHash);
             if (receipt != null && !receipt.isNull()) {
@@ -1271,10 +1274,11 @@ public final class ContractInteractor {
                 if ("0x1".equals(status)) {
                     return;
                 }
-                // Replay via eth_call to surface the revert reason.
+                // Replay via eth_call, with the transaction's value, to surface the revert reason. Without the
+                // value, a payable call would report the first value check instead of its real failure.
                 String revertReason = "<unknown>";
                 try {
-                    rpc.ethCallFrom(fromAddress, to, dataHex, "latest");
+                    rpc.ethCallFrom(fromAddress, to, dataHex, valueWei, "latest");
                 } catch (final RuntimeException ex) {
                     revertReason = ex.getMessage();
                 }
